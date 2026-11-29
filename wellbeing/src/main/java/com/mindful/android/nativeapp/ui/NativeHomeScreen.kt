@@ -442,7 +442,7 @@ private fun StatisticsContent(
                     if (weekOffset == 0 && index == Calendar.getInstance().get(Calendar.DAY_OF_WEEK).let { (it + 5) % 7 }) {
                         todayScreenTime
                     } else {
-                        dayMetric(day)
+                        day.totalScreenTime
                     }
                 },
                 selectedDayIndex = if (weekOffset == 0) {
@@ -524,9 +524,8 @@ private fun WeeklyScreenTimeGraph(
             Canvas(
                 modifier = Modifier.weight(1f).height(220.dp)
             ) {
-                val step = size.height / 4f
-                for (line in 0..3) {
-                    val y = line * step
+                listOf(12L, 8L, 4L, 0L).forEach { hours ->
+                    val y = size.height * (1f - (hours * 3600L).toFloat() / maxSeconds.toFloat())
                     drawLine(
                         color = gridColor,
                         start = Offset(0f, y),
