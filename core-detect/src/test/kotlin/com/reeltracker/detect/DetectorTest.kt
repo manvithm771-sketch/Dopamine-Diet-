@@ -17,8 +17,8 @@ class DetectorTest {
     private val d = Detector()
     private var t = 0L
 
-    private fun page(index: Int, count: Int = 30, from: Int = index, id: String? = PAGER_ID) =
-        d.accept(UiSignal.Scrolled(from, index, count, 1500, 0, id, "androidx.viewpager.widget.ViewPager", t++))
+    private fun page(index: Int, count: Int = 30, from: Int = index, id: String? = PAGER_ID, deltaY: Int = 1500) =
+        d.accept(UiSignal.Scrolled(from, index, count, deltaY, 0, id, "androidx.viewpager.widget.ViewPager", t++))
 
     private fun youtubePage(
         index: Int,
@@ -68,7 +68,7 @@ class DetectorTest {
     fun `instagram downward navigation does not increment the reel count`() {
         page(1)
         page(2)
-        assertEquals(emptyList<Int>(), confirmed(page(1)))
+        assertEquals(emptyList<Int>(), confirmed(page(1, deltaY = -1500)))
         assertEquals(listOf(3), confirmed(page(3)))
     }
 
