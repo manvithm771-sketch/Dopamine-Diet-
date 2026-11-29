@@ -41,11 +41,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.graphics.drawable.toBitmap
@@ -113,7 +115,7 @@ private fun PeriodPanel(title: String, counts: PeriodCounts) {
 @Composable
 private fun PlatformCountLine(packageName: String, count: Int) {
     val context = LocalContext.current
-    val icon = remember(context, packageName) {
+    val icon: ImageBitmap? = remember(context, packageName) {
         runCatching {
             context.packageManager.getApplicationIcon(packageName).toBitmap().asImageBitmap()
         }.getOrNull()
@@ -241,7 +243,7 @@ private fun Hero(count: Int, shortsCount: Int, lastEventAt: Long?, now: Long, cl
 @Composable
 private fun PlatformHeroIcon(packageName: String, count: Int) {
     val context = LocalContext.current
-    val icon = remember(context, packageName) {
+    val icon: ImageBitmap? = remember(context, packageName) {
         runCatching {
             context.packageManager.getApplicationIcon(packageName).toBitmap().asImageBitmap()
         }.getOrNull()
