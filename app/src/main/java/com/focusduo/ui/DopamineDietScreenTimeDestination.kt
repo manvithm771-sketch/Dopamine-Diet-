@@ -18,7 +18,6 @@ fun DopamineDietScreenTimeDestination() {
         dao = database.nativeDashboardDao(),
         focusDao = database.nativeFocusDao(),
         startOnStatistics = true,
-        showInternalNavigation = false,
-        forceDopamineDietTheme = true
+        showInternalNavigation = false
     )
 }
