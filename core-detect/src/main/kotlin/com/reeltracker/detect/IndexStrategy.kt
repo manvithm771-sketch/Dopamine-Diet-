@@ -33,7 +33,9 @@ class IndexStrategy : DetectionStrategy {
         if (app == ReelsContext.YOUTUBE_PACKAGE) {
             // Shorts often recycle one item and report -1/0 indexes. Count a vertical
             // swipe once, suppressing repeated accessibility events from the same gesture.
-            if (signal.deltaY == 0) return Decision.Ignore
+            // Positive delta means the Shorts feed advances upward to the next video.
+            // Ignore reverse/downward gestures and non-directional accessibility noise.
+            if (signal.deltaY <= 0) return Decision.Ignore
             if (state.lastYouTubeSwipeAt != Long.MIN_VALUE &&
                 signal.t - state.lastYouTubeSwipeAt < YOUTUBE_SWIPE_DEBOUNCE_MS
             ) return Decision.Ignore
@@ -53,6 +55,9 @@ class IndexStrategy : DetectionStrategy {
             state.seen.clear()
         }
         state.lastItemCount = signal.itemCount
+        // Instagram's settled pager index must move forward (next reel).
+        // A downward swipe to a previously viewed reel never increments the counter.
+        if (signal.toIndex <= state.lastIndex) return Decision.Ignore
         state.lastIndex = signal.toIndex
 
         if (!state.seen.add(signal.toIndex)) return Decision.Ignore
