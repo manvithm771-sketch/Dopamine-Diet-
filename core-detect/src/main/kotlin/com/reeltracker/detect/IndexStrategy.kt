@@ -33,9 +33,9 @@ class IndexStrategy : DetectionStrategy {
         if (app == ReelsContext.YOUTUBE_PACKAGE) {
             // Shorts often recycle one item and report -1/0 indexes. Count a vertical
             // swipe once, suppressing repeated accessibility events from the same gesture.
-            // Positive delta means the Shorts feed advances upward to the next video.
-            // Ignore reverse/downward gestures and non-directional accessibility noise.
-            if (signal.deltaY <= 0) return Decision.Ignore
+            // Negative delta means the user swiped upward to advance to the next Short.
+            // Ignore downward gestures and non-directional accessibility noise.
+            if (signal.deltaY >= 0) return Decision.Ignore
             if (state.lastYouTubeSwipeAt != Long.MIN_VALUE &&
                 signal.t - state.lastYouTubeSwipeAt < YOUTUBE_SWIPE_DEBOUNCE_MS
             ) return Decision.Ignore
@@ -48,8 +48,8 @@ class IndexStrategy : DetectionStrategy {
         }
 
         if (signal.toIndex < 0 || signal.itemCount < 0) return Decision.ExitReels
-        // Only a positive content-scroll delta represents advancing to the next reel.
-        if (signal.deltaY <= 0) return Decision.Ignore
+        // Only an upward user swipe (negative accessibility delta) advances to the next reel.
+        if (signal.deltaY >= 0) return Decision.Ignore
         if (signal.fromIndex >= 0 && signal.fromIndex != signal.toIndex) return Decision.Ignore
 
         if (signal.itemCount < state.lastItemCount && signal.toIndex < state.lastIndex) {
