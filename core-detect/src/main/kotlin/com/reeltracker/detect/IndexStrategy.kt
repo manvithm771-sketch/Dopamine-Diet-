@@ -48,6 +48,8 @@ class IndexStrategy : DetectionStrategy {
         }
 
         if (signal.toIndex < 0 || signal.itemCount < 0) return Decision.ExitReels
+        // Only a positive content-scroll delta represents advancing to the next reel.
+        if (signal.deltaY <= 0) return Decision.Ignore
         if (signal.fromIndex >= 0 && signal.fromIndex != signal.toIndex) return Decision.Ignore
 
         if (signal.itemCount < state.lastItemCount && signal.toIndex < state.lastIndex) {
