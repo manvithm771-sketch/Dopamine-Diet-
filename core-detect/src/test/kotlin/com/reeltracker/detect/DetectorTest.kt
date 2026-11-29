@@ -74,7 +74,7 @@ class DetectorTest {
 
     @Test
     fun `youtube downward swipe does not increment the shorts count`() {
-        val down = youtubePage(index = -1, count = -1, from = -1, at = 10_000, deltaY = -1500)
+        val down = youtubePage(index = -1, count = -1, from = -1, at = 10_000, deltaY = 1500)
         assertEquals(EnterReels, down[0])
         assertEquals(emptyList<Int>(), confirmed(down))
         assertEquals(listOf(1), confirmed(youtubePage(-1, -1, -1, at = 10_900, deltaY = -1500)))
