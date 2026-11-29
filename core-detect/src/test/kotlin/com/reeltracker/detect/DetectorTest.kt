@@ -17,7 +17,7 @@ class DetectorTest {
     private val d = Detector()
     private var t = 0L
 
-    private fun page(index: Int, count: Int = 30, from: Int = index, id: String? = PAGER_ID, deltaY: Int = 1500) =
+    private fun page(index: Int, count: Int = 30, from: Int = index, id: String? = PAGER_ID, deltaY: Int = -1500) =
         d.accept(UiSignal.Scrolled(from, index, count, deltaY, 0, id, "androidx.viewpager.widget.ViewPager", t++))
 
     private fun youtubePage(
@@ -26,7 +26,7 @@ class DetectorTest {
         from: Int = index,
         id: String? = YOUTUBE_PAGER_ID,
         at: Long = t++,
-        deltaY: Int = 1500,
+        deltaY: Int = -1500,
     ) = d.accept(UiSignal.Scrolled(from, index, count, deltaY, 0, id, "androidx.recyclerview.widget.RecyclerView", at))
 
     private fun tab(name: String) = d.accept(UiSignal.Selected("com.instagram.android:id/$name", t++))
@@ -68,7 +68,7 @@ class DetectorTest {
     fun `instagram downward navigation does not increment the reel count`() {
         page(1)
         page(2)
-        assertEquals(emptyList<Int>(), confirmed(page(1, deltaY = -1500)))
+        assertEquals(emptyList<Int>(), confirmed(page(1, deltaY = 1500)))
         assertEquals(listOf(3), confirmed(page(3)))
     }
 
@@ -77,7 +77,7 @@ class DetectorTest {
         val down = youtubePage(index = -1, count = -1, from = -1, at = 10_000, deltaY = -1500)
         assertEquals(EnterReels, down[0])
         assertEquals(emptyList<Int>(), confirmed(down))
-        assertEquals(listOf(1), confirmed(youtubePage(-1, -1, -1, at = 10_900, deltaY = 1500)))
+        assertEquals(listOf(1), confirmed(youtubePage(-1, -1, -1, at = 10_900, deltaY = -1500)))
     }
 
     @Test
@@ -161,7 +161,7 @@ class DetectorTest {
             fromIndex = 1,
             toIndex = 1,
             itemCount = 30,
-            scrollDeltaY = 1500,
+            scrollDeltaY = -1500,
             scrollY = 0,
             sourceId = YOUTUBE_PAGER_ID,
             sourceClass = "androidx.recyclerview.widget.RecyclerView",
@@ -174,7 +174,7 @@ class DetectorTest {
         assertEquals(EnterReels, out[0])
         assertEquals(listOf(1), confirmed(out))
         assertEquals(emptyList<Int>(), confirmed(youtubePage(1, at = rawTime + 100)))
-        assertEquals(listOf(2), confirmed(youtubePage(2, at = rawTime + 900)))
+        assertEquals(listOf(2), confirmed(youtubePage(2, at = rawTime + 900, deltaY = -1500)))
     }
 
  
