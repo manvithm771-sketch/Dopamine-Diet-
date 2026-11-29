@@ -94,11 +94,11 @@ fun TodayScreen(
     ) {
         item { Header(now, clock, tracking, onOpenAccessibility) }
         if (tracking != Tracking.On) item { TrackingCard(tracking, onOpenAccessibility) }
+        item { BrainCard(stats.count + stats.shortsCount, onAddWidget) }
         item { Hero(stats.count, stats.shortsCount, lastEventAt, now, clock) }
         item { WeeklyScrollChart(now, dailyCounts) }
         item { PeriodPanel("This Month", usageOverview.thisMonth) }
         item { PeriodPanel("Total", usageOverview.total) }
-        item { BrainCard(stats.count, onAddWidget) }
         item { Footer(exportMessage, onExport) }
     }
 }
@@ -325,40 +325,43 @@ private fun PlatformHeroIcon(packageName: String, count: Int) {
 private fun BrainCard(count: Int, onAddWidget: () -> Unit) {
     val p = LocalPalette.current
     val stage = BrainRot.stage(count)
-    Row(
+    Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .background(p.card)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(top = 4.dp, bottom = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(7.dp),
     ) {
         Crossfade(targetState = stage, label = "brain") { s ->
             Image(
                 painter = painterResource(BrainRot.sprite(s)),
                 contentDescription = "Brain: ${BrainRot.label(s)}",
-                modifier = Modifier.size(width = 76.dp, height = 64.dp),
+                modifier = Modifier.size(width = 58.dp, height = 48.dp),
             )
         }
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                BrainRot.label(stage),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = p.textPrimary,
-            )
-            Text(
-                BrainRot.untilNext(count)?.let { "$it more until it gets worse" } ?: "It can't get any worse",
-                style = MaterialTheme.typography.bodySmall,
-                color = p.textMuted,
-            )
-            Spacer(Modifier.height(8.dp))
-            TextButton(
-                onClick = onAddWidget,
-                contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
+        androidx.compose.animation.AnimatedContent(
+            targetState = count,
+            label = "brain-count",
+        ) { displayedCount ->
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(p.card)
+                    .padding(horizontal = 18.dp, vertical = 3.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                Text("Add to home screen", color = p.accent, style = MaterialTheme.typography.labelLarge)
+                Text(
+                    displayedCount.toString(),
+                    style = TextStyle(fontSize = 23.sp, fontWeight = FontWeight.SemiBold),
+                    color = p.textPrimary,
+                )
             }
+        }
+        TextButton(
+            onClick = onAddWidget,
+            contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
+        ) {
+            Text("Add brain widget", color = p.textMuted, style = MaterialTheme.typography.labelSmall)
         }
     }
 }
