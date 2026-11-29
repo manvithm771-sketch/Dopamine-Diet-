@@ -124,8 +124,8 @@ internal class BrainCounterView(context: Context) : FrameLayout(context) {
     // ------------------------------------------------------------------ animations
 
     private fun reelCounted() {
-        squish()
-        popBadge()
+        // Keep the brain and counter steady while the count updates.
+        // Per-reel scale animations caused the overlay to flicker on every swipe.
     }
 
     private fun stageUp(newStage: Int) {
