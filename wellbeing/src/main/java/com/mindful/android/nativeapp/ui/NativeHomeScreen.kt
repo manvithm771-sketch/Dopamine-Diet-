@@ -234,6 +234,7 @@ fun NativeHomeScreen(
                     modifier = Modifier.padding(padding),
                     usage = selectedStatsUsage,
                     dailyUsage = weeklyUsage,
+                    todayScreenTime = usage.sumOf { it.totalScreenTime },
                     weekStartEpochMillis = weekRange.first,
                     selectedDateEpochMillis = selectedStatsDayRange.first,
                     weekOffset = weekOffset,
@@ -340,6 +341,7 @@ private fun StatisticsContent(
     modifier: Modifier,
     usage: List<NativeAppUsageSummary>,
     dailyUsage: List<NativeDailyUsageSummary>,
+    todayScreenTime: Long,
     weekStartEpochMillis: Long,
     selectedDateEpochMillis: Long,
     weekOffset: Int,
@@ -433,39 +435,23 @@ private fun StatisticsContent(
                 }
             }
         }
-        if (dailyUsage.isEmpty()) {
-            item { InfoCard("No weekly records", "Your daily usage chart will appear when usage records are available.") }
-        }
-        items(weekDays, key = { it.dateEpochMillis }) { day ->
-            Card(
-                modifier = Modifier.clickable { onSelectDay(day.dateEpochMillis) },
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = if (day.dateEpochMillis == selectedDateEpochMillis) {
-                        MaterialTheme.colorScheme.secondaryContainer
+        item {
+            Text("Today · ${formatDuration(todayScreenTime)}", fontWeight = FontWeight.SemiBold)
+            WeeklyScreenTimeGraph(
+                values = weekDays.mapIndexed { index, day ->
+                    if (weekOffset == 0 && index == Calendar.getInstance().get(Calendar.DAY_OF_WEEK).let { (it + 5) % 7 }) {
+                        todayScreenTime
                     } else {
-                        MaterialTheme.colorScheme.surface
+                        dayMetric(day)
                     }
-                )
-            ) {
-                Column(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM)
-                                .format(java.util.Date(day.dateEpochMillis))
-                        )
-                        Text(displayMetric(dayMetric(day)), fontWeight = FontWeight.SemiBold)
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    LinearProgressIndicator(
-                        progress = (dayMetric(day).toFloat() / maxDailyUsage.toFloat()).coerceIn(0f, 1f),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
+                },
+                selectedDayIndex = if (weekOffset == 0) {
+                    (Calendar.getInstance().get(Calendar.DAY_OF_WEEK) + 5) % 7
+                } else {
+                    -1
+                },
+                onSelectDay = { index -> onSelectDay(weekDays[index].dateEpochMillis) }
+            )
         }
         item {
             Text(
@@ -508,6 +494,91 @@ private fun StatisticsContent(
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Show all apps") }
             }
+        }
+    }
+}
+
+@Composable
+private fun WeeklyScreenTimeGraph(
+    values: List<Long>,
+    selectedDayIndex: Int,
+    onSelectDay: (Int) -> Unit
+) {
+    val dayLabels = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+    val maxSeconds = 15L * 60L * 60L
+    val gridColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f)
+    val mutedBarColors = listOf(
+        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.34f),
+        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.12f)
+    )
+    val activeBarColors = listOf(
+        androidx.compose.ui.graphics.Color(0xFFB7BFFF),
+        androidx.compose.ui.graphics.Color(0xFF747DAD)
+    )
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Canvas(
+                modifier = Modifier.weight(1f).height(220.dp)
+            ) {
+                val step = size.height / 4f
+                for (line in 0..3) {
+                    val y = line * step
+                    drawLine(
+                        color = gridColor,
+                        start = Offset(0f, y),
+                        end = Offset(size.width, y),
+                        strokeWidth = 1.dp.toPx(),
+                        pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(
+                            floatArrayOf(8.dp.toPx(), 8.dp.toPx())
+                        )
+                    )
+                }
+                val slotWidth = size.width / 7f
+                val barWidth = slotWidth * 0.58f
+                values.take(7).forEachIndexed { index, rawValue ->
+                    val value = rawValue.coerceIn(0L, maxSeconds)
+                    val barHeight = size.height * (value.toFloat() / maxSeconds.toFloat())
+                    val left = slotWidth * index + (slotWidth - barWidth) / 2f
+                    drawRoundRect(
+                        brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                            colors = if (index == selectedDayIndex) activeBarColors else mutedBarColors,
+                            startY = size.height - barHeight,
+                            endY = size.height
+                        ),
+                        topLeft = Offset(left, size.height - barHeight),
+                        size = Size(barWidth, barHeight),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(barWidth / 2f)
+                    )
+                }
+            }
+            Column(
+                modifier = Modifier.height(220.dp).padding(start = 10.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
+                horizontalAlignment = Alignment.End
+            ) {
+                listOf("15h", "12h", "8h", "4h", "0s").forEach { label ->
+                    Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        Row(modifier = Modifier.fillMaxWidth()) {
+            dayLabels.forEachIndexed { index, label ->
+                Box(
+                    modifier = Modifier.weight(1f).clickable { onSelectDay(index) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        label,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (index == selectedDayIndex) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Spacer(Modifier.width(36.dp))
         }
     }
 }
