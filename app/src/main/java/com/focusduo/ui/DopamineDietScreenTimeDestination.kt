@@ -2,13 +2,11 @@ package com.focusduo.ui
 
 import android.content.pm.PackageManager
 import android.widget.ImageView
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -18,10 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -35,14 +29,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
-import androidx.activity.compose.BackHandler
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -63,9 +55,7 @@ private val TimeBg = Color(0xFF08090E)
 private val TimeCard = Color(0xFF171923)
 private val TimeText = Color(0xFFF7F5FC)
 private val TimeMuted = Color(0xFFAAAABD)
-private val TimeViolet = Color(0xFF9B6DFF)
 private val TimeMint = Color(0xFF36DFA0)
-
 @Composable
 fun DopamineDietScreenTimeDestination(
     onSaveAppRestriction: (NativeAppRestrictionEntity) -> Unit,
@@ -78,7 +68,9 @@ fun DopamineDietScreenTimeDestination(
     val context = LocalContext.current
     LaunchedEffect(Unit) { onRefreshUsage() }
     val database = remember(context) { NativeDatabaseProvider.get(context) }
-    val excludedAppsJson by database.nativeDashboardDao().observeExcludedAppsJson().collectAsState(initial = "[]")
+    val excludedAppsJson by database.nativeDashboardDao()
+        .observeExcludedAppsJson()
+        .collectAsState(initial = "[]")
     val excludedPackages = remember(excludedAppsJson) {
         runCatching {
             val json = JSONArray(excludedAppsJson ?: "[]")
@@ -88,16 +80,6 @@ fun DopamineDietScreenTimeDestination(
         }.getOrDefault(emptySet())
     }
     var openedBlockingTool by remember { mutableStateOf<String?>(null) }
-    var showInsights by remember { mutableStateOf(false) }
-    var showAllApps by remember { mutableStateOf(false) }
-
-    if (openedBlockingTool == "phone") {
-        PhoneBlockScreen(
-            onBack = { openedBlockingTool = null },
-            onBlockFinished = { openedBlockingTool = null }
-        )
-        return
-    }
 
     if (openedBlockingTool != null) {
         NativeHomeScreen(
@@ -117,22 +99,31 @@ fun DopamineDietScreenTimeDestination(
         return
     }
 
+    // Display 52 complete Monday-to-Sunday weeks, including the current week.
+    // The final week's future days naturally remain zero until usage is recorded.
     val historyRange = remember {
-        val today = Calendar.getInstance().apply {
+        val firstWeek = Calendar.getInstance().apply {
             set(Calendar.HOUR_OF_DAY, 0)
             set(Calendar.MINUTE, 0)
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
+            val daysSinceMonday = (get(Calendar.DAY_OF_WEEK) + 5) % 7
+            add(Calendar.DAY_OF_YEAR, -daysSinceMonday)
+            add(Calendar.DAY_OF_YEAR, -51 * 7)
         }
-        val start = (today.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -10) }
-        val end = (today.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, 1) }
-        Triple(start.timeInMillis, end.timeInMillis, (0..10).map { daysAgo ->
-            (today.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -daysAgo) }.timeInMillis
-        })
+        val end = (firstWeek.clone() as Calendar).apply {
+            add(Calendar.DAY_OF_YEAR, 52 * 7)
+        }
+        val days = (0 until 52 * 7).map { offset ->
+            (firstWeek.clone() as Calendar).apply {
+                add(Calendar.DAY_OF_YEAR, offset)
+            }.timeInMillis
+        }
+        Triple(firstWeek.timeInMillis, end.timeInMillis, days)
     }
-    // Room expands collection parameters inside NOT IN (...). Keep the
-    // collection non-empty when no packages are excluded so SQLite does not
-    // evaluate NOT IN (NULL) and accidentally hide every app.
+
+    // Room expands collection parameters inside NOT IN (...). Keep the collection
+    // non-empty when no packages are excluded so SQLite does not hide every app.
     val queryExcludedPackages = remember(excludedPackages) {
         excludedPackages.toList().ifEmpty { listOf("__mindful_no_excluded_package__") }
     }
@@ -142,6 +133,7 @@ fun DopamineDietScreenTimeDestination(
     val daily by database.nativeDashboardDao()
         .observeDailyUsageRange(historyRange.first, historyRange.second, queryExcludedPackages)
         .collectAsState(initial = emptyList())
+
     val visibleUsage = remember(usage, excludedPackages) {
         usage.filterNot { it.packageName in excludedPackages }
     }
@@ -150,92 +142,56 @@ fun DopamineDietScreenTimeDestination(
             daily.firstOrNull { it.dateEpochMillis == day }?.totalScreenTime ?: 0L
         }
     }
-    val todayRange = remember {
-        val start = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }
-        val end = (start.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, 1) }
-        start.timeInMillis to end.timeInMillis
+    val weeklyTotals = remember(dailyTotals) {
+        dailyTotals.chunked(7).map { week -> week.sum() }
     }
-    val todayApps by database.nativeDashboardDao()
-        .observeUsageForRange(todayRange.first, todayRange.second, queryExcludedPackages)
-        .collectAsState(initial = emptyList())
-    val visibleTodayApps = remember(todayApps, excludedPackages) {
-        todayApps.filterNot { it.packageName in excludedPackages }
+    val weekStarts = remember(historyRange.third) {
+        historyRange.third.filterIndexed { index, _ -> index % 7 == 0 }
     }
-    val todayTotal = visibleTodayApps.sumOf { it.totalScreenTime }
-    val todayAppRows = remember(visibleTodayApps) {
-        visibleTodayApps.sortedByDescending { it.totalScreenTime }
-    }
-    val historyTotal = dailyTotals.sum()
-    val appRows = visibleUsage.sortedByDescending { it.totalScreenTime }
-    if (showInsights) {
-        BackHandler(enabled = true) { showInsights = false }
-        ScreenTimeInsightsScreen(
-            historyTotal = historyTotal,
-            dailyTotals = dailyTotals,
-            dayStarts = historyRange.third,
-            appRows = appRows,
-            packageManager = context.packageManager,
-            onBack = { showInsights = false }
-        )
-        return
-    }
-
-    if (showAllApps) {
-        BackHandler(enabled = true) { showAllApps = false }
-        AllScreenTimeAppsScreen(todayAppRows, context.packageManager) { showAllApps = false }
-        return
+    val historyTotal = weeklyTotals.sum()
+    val appRows = remember(visibleUsage) {
+        visibleUsage
+            .filter { packageName -> context.packageManager.getLaunchIntentForPackage(packageName.packageName) != null }
+            .sortedByDescending { it.totalScreenTime }
     }
 
     androidx.compose.foundation.lazy.LazyColumn(
         modifier = Modifier.fillMaxSize().background(TimeBg),
         contentPadding = PaddingValues(start = 20.dp, top = 22.dp, end = 20.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(15.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Screen Time", color = TimeText, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                    Text("Your screen usage today.", color = TimeMuted, style = MaterialTheme.typography.bodySmall)
-                }
-                ScreenStatisticsIcon(Modifier.size(42.dp).clip(CircleShape).clickable { showInsights = true }.padding(10.dp))
-            }
+            Text(
+                "Screen time",
+                color = TimeText,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold
+            )
         }
         item {
-            Card(
-                Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = TimeCard)
-            ) {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Today", color = TimeMuted, style = MaterialTheme.typography.labelLarge)
-                        Text(formatScreenDuration(todayTotal), color = TimeText, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                        Text(
-                            if (visibleTodayApps.isEmpty()) "No app usage recorded today" else "${visibleTodayApps.size} apps with recorded usage",
-                            color = TimeMuted,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                    Text("TODAY", color = TimeMint, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                }
-            }
+            WeeklyScreenTimeChart(
+                weeklyTotals = weeklyTotals,
+                weekStarts = weekStarts,
+                totalScreenTime = historyTotal
+            )
         }
         item {
-            Text("Top apps today", color = TimeText, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(
+                "Apps · last 52 weeks",
+                color = TimeText,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
         }
-        if (todayAppRows.isEmpty()) {
+        if (appRows.isEmpty()) {
             item {
-                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = TimeCard)) {
+                Card(
+                    Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = TimeCard)
+                ) {
                     Text(
-                        "No app usage has been recorded today yet. Usage Access must be enabled for Dopamine Diet.",
+                        "No app usage is available for this period yet. Usage Access must be enabled for Dopamine Diet.",
                         color = TimeMuted,
                         modifier = Modifier.padding(16.dp),
                         style = MaterialTheme.typography.bodySmall
@@ -243,15 +199,28 @@ fun DopamineDietScreenTimeDestination(
                 }
             }
         } else {
-            items(minOf(5, todayAppRows.size)) { index ->
-                val app = todayAppRows[index]
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            items(appRows.size) { index ->
+                val app = appRows[index]
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     AndroidView(
-                        modifier = Modifier.size(36.dp).clip(RoundedCornerShape(9.dp)),
-                        factory = { viewContext -> ImageView(viewContext).apply { scaleType = ImageView.ScaleType.FIT_CENTER; setPadding(3, 3, 3, 3) } },
+                        modifier = Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)),
+                        factory = { viewContext ->
+                            ImageView(viewContext).apply {
+                                scaleType = ImageView.ScaleType.FIT_CENTER
+                                setPadding(3, 3, 3, 3)
+                            }
+                        },
                         update = { imageView ->
-                            runCatching { imageView.setImageDrawable(context.packageManager.getApplicationIcon(app.packageName)) }
-                                .onFailure { imageView.setImageDrawable(null) }
+                            runCatching {
+                                imageView.setImageDrawable(
+                                    context.packageManager.getApplicationIcon(app.packageName)
+                                )
+                            }.onFailure {
+                                imageView.setImageDrawable(null)
+                            }
                         }
                     )
                     Text(
@@ -261,195 +230,63 @@ fun DopamineDietScreenTimeDestination(
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium
                     )
-                    Text(formatScreenDuration(app.totalScreenTime), color = TimeMuted, style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        formatScreenDuration(app.totalScreenTime),
+                        color = TimeMuted,
+                        style = MaterialTheme.typography.bodySmall
+                    )
                 }
             }
         }
         item {
-            Text(
-                "More  ›",
-                color = TimeMint,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.fillMaxWidth().clickable { showAllApps = true }.padding(vertical = 8.dp)
-            )
-        }
-        item {
             BlockingActionCard(
-                title = "App Blocking",
-                description = "Choose apps and manage their timers, launch limits and restriction groups.",
+                title = "App block",
+                description = "Manage app restrictions, timers, launch limits and groups.",
                 onClick = { openedBlockingTool = "apps" }
             )
         }
         item {
             BlockingActionCard(
-                title = "Website Blocking",
-                description = "Manage blocked websites, adult-site rules and short-form content restrictions.",
+                title = "Website block",
+                description = "Manage blocked websites and existing website restrictions.",
                 onClick = { openedBlockingTool = "websites" }
             )
         }
-
-        item {
-            BlockingActionCard(
-                title = "Phone Blocking",
-                description = "Start a full-screen break timer with an emergency exit.",
-                onClick = { openedBlockingTool = "phone" }
-            )
-        }
-
     }
 }
 
-
 @Composable
-private fun AllScreenTimeAppsScreen(
-    appRows: List<NativeAppUsageSummary>,
-    packageManager: PackageManager,
-    onBack: () -> Unit
+private fun WeeklyScreenTimeChart(
+    weeklyTotals: List<Long>,
+    weekStarts: List<Long>,
+    totalScreenTime: Long
 ) {
-    var selectedMetric by remember { mutableStateOf("time") }
-    val sortedRows = remember(appRows, selectedMetric) {
-        if (selectedMetric == "data") {
-            appRows.sortedByDescending { it.totalMobileData + it.totalWifiData }
-        } else {
-            appRows.sortedByDescending { it.totalScreenTime }
-        }
-    }
-    Column(Modifier.fillMaxSize().background(TimeBg)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("‹", color = TimeText, style = MaterialTheme.typography.headlineLarge, modifier = Modifier.clickable(onClick = onBack).padding(end = 16.dp))
-            Column {
-                Text("All Apps", color = TimeText, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text("Today", color = TimeMuted, style = MaterialTheme.typography.bodySmall)
-            }
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)
-                .clip(RoundedCornerShape(12.dp)).background(TimeCard).padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            listOf("time" to "Time", "data" to "Data").forEach { (metric, label) ->
-                val selected = selectedMetric == metric
-                Box(
-                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(9.dp))
-                        .background(if (selected) Color(0xFF343640) else Color.Transparent)
-                        .clickable { selectedMetric = metric }.padding(vertical = 11.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(label, color = if (selected) TimeText else TimeMuted, style = MaterialTheme.typography.labelLarge, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium)
-                }
-            }
-        }
-        androidx.compose.foundation.lazy.LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(17.dp)
-        ) {
-            if (sortedRows.isEmpty()) {
-                item { Text("No app usage history is available for this period.", color = TimeMuted, style = MaterialTheme.typography.bodyMedium) }
-            } else {
-                items(sortedRows.size) { index ->
-                    val app = sortedRows[index]
-                    val label = remember(app.packageName) { appDisplayName(packageManager, app.packageName) }
-                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            AndroidView(
-                                modifier = Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)),
-                                factory = { viewContext -> ImageView(viewContext).apply { scaleType = ImageView.ScaleType.FIT_CENTER; setPadding(3, 3, 3, 3) } },
-                                update = { image -> runCatching { image.setImageDrawable(packageManager.getApplicationIcon(app.packageName)) }.onFailure { image.setImageDrawable(null) } }
-                            )
-                            Text(label, color = TimeText, modifier = Modifier.weight(1f).padding(start = 11.dp), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                            val value = if (selectedMetric == "data") {
-                                formatDataUsage(app.totalMobileData + app.totalWifiData)
-                            } else {
-                                formatScreenDuration(app.totalScreenTime)
-                            }
-                            Text(value, color = TimeMuted, style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-private fun formatDataUsage(kilobytes: Long): String {
-    val megabytes = kilobytes.coerceAtLeast(0L) / 1024.0
-    return if (megabytes >= 1024.0) {
-        String.format(Locale.getDefault(), "%.2f GB", megabytes / 1024.0)
-    } else {
-        String.format(Locale.getDefault(), "%.1f MB", megabytes)
-    }
-}
-
-@Composable
-private fun ScreenStatisticsIcon(modifier: Modifier = Modifier) {
-    Canvas(modifier) {
-        val color = Color(0xFFE5E5EF)
-        val stroke = 2.dp.toPx()
-        listOf(0.35f, 0.65f, 0.95f).forEachIndexed { index, height ->
-            val x = size.width * (0.18f + index * 0.32f)
-            drawLine(color, Offset(x, size.height * (1f - height)), Offset(x, size.height), strokeWidth = stroke)
-        }
-    }
-}
-
-@Composable
-private fun ScreenTimeInsightsScreen(
-    historyTotal: Long,
-    dailyTotals: List<Long>,
-    dayStarts: List<Long>,
-    appRows: List<NativeAppUsageSummary>,
-    packageManager: PackageManager,
-    onBack: () -> Unit
-) {
-    Column(
-        Modifier.fillMaxSize().background(TimeBg).verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("‹", color = TimeText, style = MaterialTheme.typography.headlineLarge, modifier = Modifier.clickable(onClick = onBack).padding(end = 16.dp))
-            Column {
-                Text("Screen time insights", color = TimeText, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text("Your last 11 days of recorded usage", color = TimeMuted, style = MaterialTheme.typography.bodySmall)
-            }
-        }
-        InsightSummaryCard("Total screen time · last 11 days", formatScreenDuration(historyTotal))
-        DailyScreenTimeChart(dailyTotals = dailyTotals, dayStarts = dayStarts)
-        Text("Top apps · last 11 days", color = TimeText, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-        appRows.take(8).forEach { app ->
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                AndroidView(modifier = Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)), factory = { viewContext -> ImageView(viewContext).apply { scaleType = ImageView.ScaleType.FIT_CENTER } }, update = { image -> runCatching { image.setImageDrawable(packageManager.getApplicationIcon(app.packageName)) }.onFailure { image.setImageDrawable(null) } })
-                Text(appDisplayName(packageManager, app.packageName), color = TimeText, modifier = Modifier.weight(1f).padding(start = 10.dp), style = MaterialTheme.typography.bodyMedium)
-                Text(formatScreenDuration(app.totalScreenTime), color = TimeMuted, style = MaterialTheme.typography.bodySmall)
-            }
-        }
-        Text("Usage history is collected using the same recent-day UsageEvents approach as Mindful.", color = TimeMuted, style = MaterialTheme.typography.bodySmall)
-    }
-}
-
-@Composable
-private fun DailyScreenTimeChart(
-    dailyTotals: List<Long>,
-    dayStarts: List<Long>
-) {
-    val maxDaily = (dailyTotals.maxOrNull() ?: 0L).coerceAtLeast(1L)
+    val maxWeekly = (weeklyTotals.maxOrNull() ?: 0L).coerceAtLeast(1L)
     val dateFormat = remember { SimpleDateFormat("d MMM", Locale.getDefault()) }
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = TimeCard)
     ) {
-        Column(Modifier.fillMaxWidth().padding(17.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Daily screen time", color = TimeText, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                Text("Last 11 days", color = TimeMuted, style = MaterialTheme.typography.labelMedium)
-            }
-            Text("Each bar represents one day", color = TimeMuted, style = MaterialTheme.typography.bodySmall)
-            Canvas(Modifier.fillMaxWidth().height(172.dp)) {
+        Column(
+            Modifier.fillMaxWidth().padding(17.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text("Last 52 weeks", color = TimeMuted, style = MaterialTheme.typography.labelLarge)
+            Text(
+                formatScreenDuration(totalScreenTime),
+                color = TimeText,
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                "Total screen time across the year",
+                color = TimeMuted,
+                style = MaterialTheme.typography.bodySmall
+            )
+            Canvas(Modifier.fillMaxWidth().height(150.dp)) {
                 val chartHeight = size.height
-                val slot = size.width / 11f
+                val slot = size.width / weeklyTotals.size.coerceAtLeast(1)
                 listOf(0.25f, 0.5f, 0.75f, 1f).forEach { fraction ->
                     val y = chartHeight * (1f - fraction)
                     drawLine(
@@ -457,17 +294,23 @@ private fun DailyScreenTimeChart(
                         start = Offset(0f, y),
                         end = Offset(size.width, y),
                         strokeWidth = 1.dp.toPx(),
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 5.dp.toPx()))
+                        pathEffect = PathEffect.dashPathEffect(
+                            floatArrayOf(5.dp.toPx(), 5.dp.toPx())
+                        )
                     )
                 }
-                dailyTotals.take(11).forEachIndexed { index, total ->
-                    val fraction = (total.toFloat() / maxDaily.toFloat()).coerceIn(0f, 1f)
+                weeklyTotals.forEachIndexed { index, total ->
+                    val fraction = (total.toFloat() / maxWeekly.toFloat()).coerceIn(0f, 1f)
                     val barHeight = chartHeight * fraction
-                    val barWidth = slot * 0.58f
+                    val barWidth = slot * 0.62f
                     val left = index * slot + (slot - barWidth) / 2f
                     if (barHeight > 0f) {
                         drawRoundRect(
-                            color = if (index == 10) Color(0xFFB6BFFF) else Color(0xFF777D9E),
+                            color = if (index == weeklyTotals.lastIndex) {
+                                Color(0xFFB6BFFF)
+                            } else {
+                                Color(0xFF777D9E)
+                            },
                             topLeft = Offset(left, chartHeight - barHeight),
                             size = Size(barWidth, barHeight),
                             cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f)
@@ -475,23 +318,26 @@ private fun DailyScreenTimeChart(
                     }
                 }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                dayStarts.take(11).forEachIndexed { index, day ->
-                    if (index == 0 || index == 5 || index == 10) {
-                        Text(dateFormat.format(java.util.Date(day)), color = TimeMuted, style = MaterialTheme.typography.labelSmall)
-                    }
-                }
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    weekStarts.firstOrNull()?.let { dateFormat.format(java.util.Date(it)) } ?: "",
+                    color = TimeMuted,
+                    style = MaterialTheme.typography.labelSmall
+                )
+                Text(
+                    weekStarts.getOrNull(25)?.let { dateFormat.format(java.util.Date(it)) } ?: "",
+                    color = TimeMuted,
+                    style = MaterialTheme.typography.labelSmall
+                )
+                Text(
+                    weekStarts.lastOrNull()?.let { dateFormat.format(java.util.Date(it)) } ?: "",
+                    color = TimeMuted,
+                    style = MaterialTheme.typography.labelSmall
+                )
             }
-        }
-    }
-}
-
-@Composable
-private fun InsightSummaryCard(label: String, value: String) {
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = TimeCard)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(label, color = TimeMuted, style = MaterialTheme.typography.labelLarge)
-            Text(value, color = TimeText, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         }
     }
 }
