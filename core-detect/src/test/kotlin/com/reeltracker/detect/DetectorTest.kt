@@ -26,7 +26,8 @@ class DetectorTest {
         from: Int = index,
         id: String? = YOUTUBE_PAGER_ID,
         at: Long = t++,
-    ) = d.accept(UiSignal.Scrolled(from, index, count, 1500, 0, id, "androidx.recyclerview.widget.RecyclerView", at))
+        deltaY: Int = 1500,
+    ) = d.accept(UiSignal.Scrolled(from, index, count, deltaY, 0, id, "androidx.recyclerview.widget.RecyclerView", at))
 
     private fun tab(name: String) = d.accept(UiSignal.Selected("com.instagram.android:id/$name", t++))
 
@@ -61,6 +62,22 @@ class DetectorTest {
         assertEquals(emptyList<Int>(), confirmed(page(2)))
         assertEquals(emptyList<Int>(), confirmed(page(3)))
         assertEquals(listOf(4), confirmed(page(4)))
+    }
+
+    @Test
+    fun `instagram downward navigation does not increment the reel count`() {
+        page(1)
+        page(2)
+        assertEquals(emptyList<Int>(), confirmed(page(1)))
+        assertEquals(listOf(3), confirmed(page(3)))
+    }
+
+    @Test
+    fun `youtube downward swipe does not increment the shorts count`() {
+        val down = youtubePage(index = -1, count = -1, from = -1, at = 10_000, deltaY = -1500)
+        assertEquals(EnterReels, down[0])
+        assertEquals(emptyList<Int>(), confirmed(down))
+        assertEquals(listOf(1), confirmed(youtubePage(-1, -1, -1, at = 10_900, deltaY = 1500)))
     }
 
     @Test
