@@ -578,7 +578,7 @@ private fun WeeklyScreenTimeGraph(
                     )
                 }
             }
-            Spacer(Modifier.width(36.dp))
+            Spacer(Modifier.size(width = 36.dp, height = 1.dp))
         }
     }
 }
