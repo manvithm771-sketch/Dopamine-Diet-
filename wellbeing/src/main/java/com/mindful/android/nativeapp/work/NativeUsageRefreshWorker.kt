@@ -10,8 +10,7 @@ import com.mindful.android.nativeapp.data.usage.NativeUsageRepository
 import java.util.Calendar
 
 /**
- * Mindful-style usage refresh: populate the recent 10 completed days once,
- * refresh today, then keep today's usage current on the normal hourly schedule.
+ * Refresh recent usage hourly while retaining the complete 52-week Screen Time window.
  */
 internal class NativeUsageRefreshWorker(
     appContext: Context,
@@ -64,7 +63,7 @@ internal class NativeUsageRefreshWorker(
                 is NativeUsageRefreshResult.Updated -> {
                     val cutoff = Calendar.getInstance().apply {
                         timeInMillis = dayStart
-                        add(Calendar.DAY_OF_YEAR, -10)
+                        add(Calendar.DAY_OF_YEAR, -363)
                     }.timeInMillis
                     usageDao.deleteBefore(cutoff)
                     Result.success()
