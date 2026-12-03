@@ -67,6 +67,7 @@ class ShortsPlatformManager(
         packageName: String,
         node: AccessibilityNodeInfo,
         wellbeing: Wellbeing,
+        isClickEvent: Boolean = false,
     ) {
         ensureCurrentDay()
         val resolvedPackage =
@@ -77,8 +78,8 @@ class ShortsPlatformManager(
         // platform restrictions opt-in, but never let a preference toggle disable these.
         val alwaysBlockedFeatures = ALWAYS_BLOCKED_FEATURES
         val isAlwaysBlockedSurfaceOpen = when (resolvedPackage) {
-            INSTAGRAM_PACKAGE -> isInstagramFeatureOpen(node, alwaysBlockedFeatures)
-            YOUTUBE_PACKAGE -> isYoutubeFeatureOpen(node, alwaysBlockedFeatures)
+            INSTAGRAM_PACKAGE -> isInstagramFeatureOpen(node, alwaysBlockedFeatures, isClickEvent)
+            YOUTUBE_PACKAGE -> isYoutubeFeatureOpen(node, alwaysBlockedFeatures, isClickEvent)
             else -> false
         }
         if (isAlwaysBlockedSurfaceOpen) {
@@ -223,31 +224,40 @@ class ShortsPlatformManager(
         private fun isInstagramFeatureOpen(
             node: AccessibilityNodeInfo,
             blockedFeatures: Set<PlatformFeatures>,
+            isClickEvent: Boolean,
         ): Boolean =
             (PlatformFeatures.INSTAGRAM_REELS in blockedFeatures &&
-                (node.findAccessibilityNodeInfosByViewId("com.instagram.android:id/ig_reels_tab").isNotEmpty() ||
-                    node.findAccessibilityNodeInfosByViewId("com.instagram.android:id/clips_tab").isNotEmpty() ||
-                    node.text?.toString()?.equals("Reels", ignoreCase = true) == true ||
-                    node.contentDescription?.toString()?.equals("Reels", ignoreCase = true) == true ||
-                    node.viewIdResourceName?.contains("reels", ignoreCase = true) == true ||
-                    node.findAccessibilityNodeInfosByText("Reels").isNotEmpty() ||
-                    instagramReelViewIds.any { node.findAccessibilityNodeInfosByViewId(it).isNotEmpty() })) ||
+                (
+                    (isClickEvent && (
+                        node.viewIdResourceName?.contains("reels", ignoreCase = true) == true ||
+                        node.viewIdResourceName?.contains("clips_tab", ignoreCase = true) == true ||
+                        node.text?.toString()?.equals("Reels", ignoreCase = true) == true ||
+                        node.contentDescription?.toString()?.equals("Reels", ignoreCase = true) == true
+                    )) ||
+                    (!isClickEvent && instagramReelViewIds.any {
+                        node.findAccessibilityNodeInfosByViewId(it).isNotEmpty()
+                    })
+                )) ||
                 (PlatformFeatures.INSTAGRAM_EXPLORE in blockedFeatures &&
                     instagramExploreViewIds.any { node.findAccessibilityNodeInfosByViewId(it).isNotEmpty() })
 
         private fun isYoutubeFeatureOpen(
             node: AccessibilityNodeInfo,
             blockedFeatures: Set<PlatformFeatures>,
+            isClickEvent: Boolean,
         ): Boolean =
             PlatformFeatures.YOUTUBE_SHORTS in blockedFeatures && (
-                node.findAccessibilityNodeInfosByViewId(
-                    "${node.packageName}$youtubeShortsViewIdSuffix"
-                ).isNotEmpty() ||
-                node.text?.toString()?.equals("Shorts", ignoreCase = true) == true ||
-                node.contentDescription?.toString()?.equals("Shorts", ignoreCase = true) == true ||
-                node.findAccessibilityNodeInfosByText("Shorts").any { it.isClickable } ||
-                node.viewIdResourceName?.contains("shorts", ignoreCase = true) == true ||
-                node.viewIdResourceName?.contains("reel_player", ignoreCase = true) == true
+                if (isClickEvent) {
+                    node.text?.toString()?.equals("Shorts", ignoreCase = true) == true ||
+                        node.contentDescription?.toString()?.equals("Shorts", ignoreCase = true) == true ||
+                        node.viewIdResourceName?.contains("shorts", ignoreCase = true) == true
+                } else {
+                    node.findAccessibilityNodeInfosByViewId(
+                        "${node.packageName}$youtubeShortsViewIdSuffix"
+                    ).isNotEmpty() ||
+                        node.viewIdResourceName?.contains("shorts", ignoreCase = true) == true ||
+                        node.viewIdResourceName?.contains("reel_player", ignoreCase = true) == true
+                }
             )
 
         private fun isSnapchatFeatureOpen(
