@@ -224,7 +224,7 @@ class ShortsPlatformManager(
         private fun isInstagramFeatureOpen(
             node: AccessibilityNodeInfo,
             blockedFeatures: Set<PlatformFeatures>,
-            isClickEvent: Boolean,
+            isClickEvent: Boolean = false,
         ): Boolean =
             (PlatformFeatures.INSTAGRAM_REELS in blockedFeatures &&
                 (
@@ -244,7 +244,7 @@ class ShortsPlatformManager(
         private fun isYoutubeFeatureOpen(
             node: AccessibilityNodeInfo,
             blockedFeatures: Set<PlatformFeatures>,
-            isClickEvent: Boolean,
+            isClickEvent: Boolean = false,
         ): Boolean =
             PlatformFeatures.YOUTUBE_SHORTS in blockedFeatures && (
                 if (isClickEvent) {
