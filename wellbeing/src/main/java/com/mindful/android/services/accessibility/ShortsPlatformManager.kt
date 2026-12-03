@@ -73,6 +73,19 @@ class ShortsPlatformManager(
             if (packageName.contains(YOUTUBE_CLIENT_PACKAGE_SUFFIX)) YOUTUBE_PACKAGE
             else packageName
 
+        // These two surfaces are always blocked in Dopamine Diet. Keep the remaining
+        // platform restrictions opt-in, but never let a preference toggle disable these.
+        val alwaysBlockedFeatures = ALWAYS_BLOCKED_FEATURES
+        val isAlwaysBlockedSurfaceOpen = when (resolvedPackage) {
+            INSTAGRAM_PACKAGE -> isInstagramFeatureOpen(node, alwaysBlockedFeatures)
+            YOUTUBE_PACKAGE -> isYoutubeFeatureOpen(node, alwaysBlockedFeatures)
+            else -> false
+        }
+        if (isAlwaysBlockedSurfaceOpen) {
+            blockedContentGoBack.invoke()
+            return
+        }
+
         val isFeatureOpen = when (resolvedPackage) {
             INSTAGRAM_PACKAGE -> isInstagramFeatureOpen(node, wellbeing.blockedFeatures)
             SNAPCHAT_PACKAGE -> isSnapchatFeatureOpen(node, wellbeing.blockedFeatures)
@@ -152,6 +165,11 @@ class ShortsPlatformManager(
         private const val SAVING_INTERVAL_MS = 30_000L
         private const val DEFAULT_MAX_ALLOWED_DURATION_MS = 30_000L
 
+        private val ALWAYS_BLOCKED_FEATURES = setOf(
+            PlatformFeatures.INSTAGRAM_REELS,
+            PlatformFeatures.YOUTUBE_SHORTS
+        )
+
         private val maxAllowedDuration = mapOf(
             INSTAGRAM_PACKAGE to 90_000L,
             SNAPCHAT_PACKAGE to 60_000L,
@@ -207,7 +225,10 @@ class ShortsPlatformManager(
             blockedFeatures: Set<PlatformFeatures>,
         ): Boolean =
             (PlatformFeatures.INSTAGRAM_REELS in blockedFeatures &&
-                instagramReelViewIds.any { node.findAccessibilityNodeInfosByViewId(it).isNotEmpty() }) ||
+                (node.findAccessibilityNodeInfosByViewId("com.instagram.android:id/ig_reels_tab").isNotEmpty() ||
+                    node.findAccessibilityNodeInfosByViewId("com.instagram.android:id/clips_tab").isNotEmpty() ||
+                    node.findAccessibilityNodeInfosByText("Reels").isNotEmpty() ||
+                    instagramReelViewIds.any { node.findAccessibilityNodeInfosByViewId(it).isNotEmpty() })) ||
                 (PlatformFeatures.INSTAGRAM_EXPLORE in blockedFeatures &&
                     instagramExploreViewIds.any { node.findAccessibilityNodeInfosByViewId(it).isNotEmpty() })
 
@@ -215,10 +236,14 @@ class ShortsPlatformManager(
             node: AccessibilityNodeInfo,
             blockedFeatures: Set<PlatformFeatures>,
         ): Boolean =
-            PlatformFeatures.YOUTUBE_SHORTS in blockedFeatures &&
+            PlatformFeatures.YOUTUBE_SHORTS in blockedFeatures && (
                 node.findAccessibilityNodeInfosByViewId(
                     "${node.packageName}$youtubeShortsViewIdSuffix"
-                ).isNotEmpty()
+                ).isNotEmpty() ||
+                node.findAccessibilityNodeInfosByText("Shorts").any { it.isClickable } ||
+                node.viewIdResourceName?.contains("shorts", ignoreCase = true) == true ||
+                node.viewIdResourceName?.contains("reel_player", ignoreCase = true) == true
+            )
 
         private fun isSnapchatFeatureOpen(
             node: AccessibilityNodeInfo,
