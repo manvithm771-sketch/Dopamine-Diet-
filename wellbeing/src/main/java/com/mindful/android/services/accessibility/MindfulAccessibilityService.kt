@@ -198,7 +198,8 @@ class MindfulAccessibilityService : AccessibilityService(), OnSharedPreferenceCh
                         processEventInBackground(
                             packageName = eventPackageName,
                             node = it,
-                            wellBeing = wellbeing.copy()
+                            wellBeing = wellbeing.copy(),
+                            isClickEvent = event.eventType == TYPE_VIEW_CLICKED
                         )
                     }
                 }
@@ -218,11 +219,12 @@ class MindfulAccessibilityService : AccessibilityService(), OnSharedPreferenceCh
         packageName: String,
         node: AccessibilityNodeInfo,
         wellBeing: Wellbeing,
+        isClickEvent: Boolean = false,
     ) {
         try {
             when (packageName) {
                 in shortsPlatformPackages ->
-                    shortsPlatformManager.blockDistraction(packageName, node, wellBeing)
+                    shortsPlatformManager.blockDistraction(packageName, node, wellBeing, isClickEvent)
 
                 in browserPackages ->
                     browserManager.blockDistraction(packageName, node, wellBeing)
