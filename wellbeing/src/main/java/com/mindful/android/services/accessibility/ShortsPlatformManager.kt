@@ -227,6 +227,9 @@ class ShortsPlatformManager(
             (PlatformFeatures.INSTAGRAM_REELS in blockedFeatures &&
                 (node.findAccessibilityNodeInfosByViewId("com.instagram.android:id/ig_reels_tab").isNotEmpty() ||
                     node.findAccessibilityNodeInfosByViewId("com.instagram.android:id/clips_tab").isNotEmpty() ||
+                    node.text?.toString()?.equals("Reels", ignoreCase = true) == true ||
+                    node.contentDescription?.toString()?.equals("Reels", ignoreCase = true) == true ||
+                    node.viewIdResourceName?.contains("reels", ignoreCase = true) == true ||
                     node.findAccessibilityNodeInfosByText("Reels").isNotEmpty() ||
                     instagramReelViewIds.any { node.findAccessibilityNodeInfosByViewId(it).isNotEmpty() })) ||
                 (PlatformFeatures.INSTAGRAM_EXPLORE in blockedFeatures &&
@@ -240,6 +243,8 @@ class ShortsPlatformManager(
                 node.findAccessibilityNodeInfosByViewId(
                     "${node.packageName}$youtubeShortsViewIdSuffix"
                 ).isNotEmpty() ||
+                node.text?.toString()?.equals("Shorts", ignoreCase = true) == true ||
+                node.contentDescription?.toString()?.equals("Shorts", ignoreCase = true) == true ||
                 node.findAccessibilityNodeInfosByText("Shorts").any { it.isClickable } ||
                 node.viewIdResourceName?.contains("shorts", ignoreCase = true) == true ||
                 node.viewIdResourceName?.contains("reel_player", ignoreCase = true) == true
