@@ -294,6 +294,16 @@ class MindfulAccessibilityService : AccessibilityService(), OnSharedPreferenceCh
                 browserPackages.add(it.activityInfo.packageName)
             }
 
+            // Include YouTube-branded client packages (for example, region or device variants)
+            // while excluding browsers that can also handle the YouTube URL.
+            val youtubeIntent = Intent(
+                Intent.ACTION_VIEW,
+                Uri.parse("https://www.youtube.com")
+            )
+            pm.queryIntentActivities(youtubeIntent, PackageManager.MATCH_ALL)
+                .filterNot { browserPackages.contains(it.activityInfo.packageName) }
+                .forEach { shortsPlatformPackages.add(it.activityInfo.packageName) }
+
             wellbeing.blockedFeatures.forEach { feature ->
                 when (feature) {
                     PlatformFeatures.INSTAGRAM_REELS,
