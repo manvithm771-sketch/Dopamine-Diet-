@@ -20,6 +20,7 @@ import android.net.Uri
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityEvent.TYPE_VIEW_SCROLLED
+import android.view.accessibility.AccessibilityEvent.TYPE_VIEW_CLICKED
 import android.view.accessibility.AccessibilityEvent.TYPE_WINDOWS_CHANGED
 import android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
 import android.view.accessibility.AccessibilityNodeInfo
@@ -64,7 +65,8 @@ class MindfulAccessibilityService : AccessibilityService(), OnSharedPreferenceCh
         private val desiredEvents = setOf(
             TYPE_WINDOWS_CHANGED,
             TYPE_WINDOW_STATE_CHANGED,
-            TYPE_VIEW_SCROLLED
+            TYPE_VIEW_SCROLLED,
+            TYPE_VIEW_CLICKED
         )
 
         private val browserPackages = mutableSetOf<String>()
@@ -179,7 +181,9 @@ class MindfulAccessibilityService : AccessibilityService(), OnSharedPreferenceCh
             executorService.submit {
                 // Determine package and event source node
                 val eventPackageName = event.packageName.toString()
-                val node = if (eventPackageName == REDDIT_PACKAGE) event.source
+                val node = if (event.eventType == TYPE_VIEW_CLICKED) {
+                    event.source ?: rootInActiveWindow
+                } else if (eventPackageName == REDDIT_PACKAGE) event.source
                 else rootInActiveWindow ?: event.source
 
                 node?.let {
@@ -187,7 +191,10 @@ class MindfulAccessibilityService : AccessibilityService(), OnSharedPreferenceCh
                     trackingManager.onNewEvent("${it.packageName}")
 
                     // Only process if any of the content is blocked
-                    if (shouldBlockContent()) {
+                    val isAlwaysBlockedTarget = eventPackageName == INSTAGRAM_PACKAGE ||
+                        eventPackageName == YOUTUBE_PACKAGE ||
+                        eventPackageName.endsWith(YOUTUBE_CLIENT_PACKAGE_SUFFIX)
+                    if (shouldBlockContent() || isAlwaysBlockedTarget) {
                         processEventInBackground(
                             packageName = eventPackageName,
                             node = it,
@@ -274,6 +281,12 @@ class MindfulAccessibilityService : AccessibilityService(), OnSharedPreferenceCh
             browserPackages.clear()
             shortsPlatformPackages.clear()
             val pm = packageManager
+
+            // Instagram Reels and YouTube Shorts are core Dopamine Diet restrictions,
+            // not optional wellbeing toggles. Always monitor both apps so these surfaces
+            // cannot be entered even when the user has not configured other blocked features.
+            shortsPlatformPackages.add(INSTAGRAM_PACKAGE)
+            shortsPlatformPackages.add(YOUTUBE_PACKAGE)
 
             // Fetch installed browser packages
             val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse("http://www.google.com"))
