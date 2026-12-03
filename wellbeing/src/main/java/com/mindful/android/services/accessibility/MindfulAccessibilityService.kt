@@ -84,6 +84,7 @@ class MindfulAccessibilityService : AccessibilityService(), OnSharedPreferenceCh
     private lateinit var browserManager: BrowserManager
     private lateinit var shortsPlatformManager: ShortsPlatformManager
     private lateinit var trackingManager: TrackingManager
+    private lateinit var instagramStoriesOverlay: InstagramStoriesOverlay
 
     @Volatile private var wellbeing = Wellbeing()
     @Volatile private var usingNativeRoomWellbeing = false
@@ -94,6 +95,7 @@ class MindfulAccessibilityService : AccessibilityService(), OnSharedPreferenceCh
     override fun onCreate() {
         super.onCreate()
         trackingManager = TrackingManager(context = this)
+        instagramStoriesOverlay = InstagramStoriesOverlay(this)
         shortsPlatformManager = ShortsPlatformManager(
             context = this,
             blockedContentGoBack = this::goBackWithToast
@@ -177,6 +179,15 @@ class MindfulAccessibilityService : AccessibilityService(), OnSharedPreferenceCh
         try {
             // If not desired event or executor is shutdown, then just return
             if (!desiredEvents.contains(event.eventType) || executorService.isShutdown) return
+
+            // Cover only the Stories tray on Instagram. Reels and Search navigation are untouched.
+            if (::instagramStoriesOverlay.isInitialized) {
+                if (event.packageName?.toString() == INSTAGRAM_PACKAGE) {
+                    instagramStoriesOverlay.update(rootInActiveWindow)
+                } else {
+                    instagramStoriesOverlay.hide()
+                }
+            }
 
             executorService.submit {
                 // Determine package and event source node
@@ -368,6 +379,9 @@ class MindfulAccessibilityService : AccessibilityService(), OnSharedPreferenceCh
             // Stop accepting events before flushing so the final persisted value cannot be
             // overwritten by a late accessibility callback.
             executorService.shutdownNow()
+            if (::instagramStoriesOverlay.isInitialized) {
+                runCatching { instagramStoriesOverlay.hide() }
+            }
             if (::shortsPlatformManager.isInitialized) {
                 runCatching { shortsPlatformManager.flushShortsScreenTime() }
                     .onFailure { Log.w(TAG, "Failed to flush short-form usage during service shutdown", it) }
