@@ -4,16 +4,16 @@ import androidx.compose.runtime.Composable
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import com.manvith.screentime.feature.appblocking.AppBlockingScreen
-import com.manvith.screentime.feature.dashboard.DashboardScreen
-import com.manvith.screentime.feature.focus.FocusScreen
+import com.manvith.screentime.feature.appblocking.presentation.AppBlockingScreen
+import com.manvith.screentime.feature.dashboard.presentation.DashboardScreen
+import com.manvith.screentime.feature.focus.presentation.FocusScreen
 import com.manvith.screentime.feature.onboarding.OnboardingScreen
-import com.manvith.screentime.feature.redirector.RedirectorScreen
-import com.manvith.screentime.feature.scroll.ScrollScreen
-import com.manvith.screentime.feature.settings.SettingsScreen
-import com.manvith.screentime.feature.screentime.ScreenTimeScreen
-import com.manvith.screentime.feature.statistics.StatisticsScreen
-import com.manvith.screentime.feature.websiteblocking.WebsiteBlockingScreen
+import com.manvith.screentime.feature.redirector.presentation.RedirectorScreen
+import com.manvith.screentime.feature.scroll.presentation.ScrollScreen
+import com.manvith.screentime.feature.settings.presentation.SettingsScreen
+import com.manvith.screentime.feature.screentime.presentation.ScreenTimeScreen
+import com.manvith.screentime.feature.statistics.presentation.StatisticsScreen
+import com.manvith.screentime.feature.websiteblocking.presentation.WebsiteBlockingScreen
 
 @Composable
 fun ScreenTimeNavHost() {

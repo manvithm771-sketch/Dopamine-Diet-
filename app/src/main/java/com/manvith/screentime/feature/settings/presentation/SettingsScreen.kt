@@ -1,4 +1,4 @@
-package com.manvith.screentime.feature.settings
+package com.manvith.screentime.feature.settings.presentation
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

@@ -1,14 +1,18 @@
 # Development Guidelines
 
-1. Kotlin is the only application language. Use Jetpack Compose for native UI.
+1. Kotlin is the only application language; use Jetpack Compose for native UI.
 2. Do not introduce Flutter, React Native, WebView, HTML, CSS, or JavaScript.
-3. Keep composables focused on rendering and UI events. Move state and business rules into ViewModels/use cases.
-4. Represent screen state with immutable UI-state models and expose observable state with StateFlow.
-5. Use coroutines for asynchronous work; never block the main thread.
-6. Keep Android framework dependencies out of domain models and repository contracts.
-7. Use Hilt for dependency injection; avoid service locators and global mutable state.
-8. Use Room for structured records and DataStore for lightweight preferences when required.
-9. Explain sensitive Android permissions in context and provide graceful denied-permission states.
-10. Add unit tests for domain logic and ViewModels, and instrumentation tests for critical journeys.
-11. Never claim a build or runtime test passed unless it was actually executed on an Android toolchain/device.
-12. Keep each feature's screen, state, ViewModel, and reusable components in its own feature package.
+3. Keep feature UI under `feature/<name>/presentation/`.
+4. Add ViewModels and immutable UiState only when a feature owns meaningful state or asynchronous work.
+5. Put business rules in domain use cases, never in composables or Activities.
+6. Declare repository interfaces in domain and implement them in data.
+7. Keep Android framework APIs behind platform/data adapters.
+8. Use StateFlow and lifecycle-aware collection for observable screen state.
+9. Use coroutines and injected dispatchers; never block the main thread.
+10. Use Room for structured records and DataStore for lightweight preferences.
+11. Use Hilt constructor injection and explicit interface bindings.
+12. Keep navigation limited to route registration and navigation events.
+13. Handle permission rationale, grant, denial, and revocation states.
+14. Add unit, data, Compose UI, and instrumentation tests for critical behavior.
+15. Never claim a build or platform capability works unless it was actually tested.
+16. Extract Gradle modules only when API boundaries and independent build/test value are clear.
