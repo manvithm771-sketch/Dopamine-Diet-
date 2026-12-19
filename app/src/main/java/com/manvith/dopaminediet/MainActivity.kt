@@ -11,6 +11,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, true)
-        setContent { ScreenTimeTheme { ScreenTimeNavHost() } }
+        setContent { DopamineDietTheme { DopamineDietNavHost() } }
     }
 }
