@@ -1,6 +1,8 @@
 package com.manvith.dopaminediet.di
 
+import com.manvith.dopaminediet.data.appblocking.InstalledAppsRepositoryImpl
 import com.manvith.dopaminediet.data.usage.UsageRepositoryImpl
+import com.manvith.dopaminediet.domain.appblocking.repository.InstalledAppsRepository
 import com.manvith.dopaminediet.domain.usage.repository.UsageRepository
 import dagger.Binds
 import dagger.Module
@@ -14,4 +16,8 @@ abstract class AppModule {
     @Binds
     @Singleton
     abstract fun bindUsageRepository(implementation: UsageRepositoryImpl): UsageRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindInstalledAppsRepository(implementation: InstalledAppsRepositoryImpl): InstalledAppsRepository
 }
