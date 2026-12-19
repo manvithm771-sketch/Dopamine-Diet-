@@ -1,0 +1,3 @@
+<resources>
+    <string name="app_blocking_accessibility_description">Detects when an app selected by you is opened so Dopamine Diet can display its blocking screen. It does not read screen content.</string>
+</resources>

@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import com.manvith.dopaminediet.feature.appblocking.presentation.AppBlockingScreen
+import com.manvith.dopaminediet.ui.appblocking.AppBlockingScreen
 import com.manvith.dopaminediet.feature.dashboard.presentation.DashboardScreen
 import com.manvith.dopaminediet.feature.focus.presentation.FocusScreen
 import com.manvith.dopaminediet.feature.onboarding.OnboardingScreen
