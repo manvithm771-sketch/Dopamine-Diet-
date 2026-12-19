@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import com.manvith.dopaminediet.core.designsystem.theme.DopamineDietTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
@@ -29,7 +30,7 @@ class BlockedAppActivity : ComponentActivity() {
         }.getOrDefault("This app")
 
         setContent {
-            MaterialTheme {
+            DopamineDietTheme {
                 Surface {
                     Column(
                         modifier = Modifier.fillMaxSize().padding(28.dp),
