@@ -6,10 +6,10 @@ plugins {
     alias(libs.plugins.hilt)
 }
 android {
-    namespace = "com.manvith.screentime"
+    namespace = "com.manvith.dopaminediet"
     compileSdk = 35
     defaultConfig {
-        applicationId = "com.manvith.screentime"
+        applicationId = "com.manvith.dopaminediet"
         minSdk = 26
         targetSdk = 35
         versionCode = 1

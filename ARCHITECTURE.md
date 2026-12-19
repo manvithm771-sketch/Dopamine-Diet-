@@ -1,13 +1,13 @@
-# Screen-Time Architecture
+# Dopamine Diet Architecture
 
 ## Architecture decision
 Use feature-first Clean Architecture with Kotlin and Jetpack Compose. The current Gradle topology remains one `:app` module, while package boundaries are kept modularization-ready. This is deliberate: extracting every package into a Gradle module before feature APIs stabilize adds build complexity without meaningful benefit. Extract modules later when ownership, API boundaries, or build/test isolation justify it.
 
 ## Source layout
 ```text
-com.manvith.screentime/
+com.manvith.dopaminediet/
   MainActivity.kt
-  ScreenTimeApplication.kt
+  DopamineDietApplication.kt
   core/
     common/                 # Dispatchers, clocks, result primitives
     designsystem/
