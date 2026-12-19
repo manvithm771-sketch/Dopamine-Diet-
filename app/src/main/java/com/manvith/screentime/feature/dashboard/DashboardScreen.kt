@@ -3,6 +3,7 @@ package com.manvith.screentime.feature.dashboard
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -33,7 +34,7 @@ fun DashboardScreen(onNavigate: (String) -> Unit) {
             "Statistics" to Screen.Statistics.route,
             "Settings" to Screen.Settings.route
         ).forEach { (label, route) ->
-            Button(onClick = { onNavigate(route) }, modifier = Modifier.fillMaxSize()) {
+            Button(onClick = { onNavigate(route) }, modifier = Modifier.fillMaxWidth()) {
                 Text(label)
             }
         }
