@@ -3,6 +3,7 @@ package com.manvith.dopaminediet.data.repository
 import androidx.datastore.preferences.core.edit
 import com.manvith.dopaminediet.data.local.datastore.PreferencesKeys
 import com.manvith.dopaminediet.data.local.datastore.UserPreferencesDataStore
+import com.manvith.dopaminediet.data.mapper.toReelCountSummary
 import com.manvith.dopaminediet.domain.reelscounter.model.ReelCountSummary
 import com.manvith.dopaminediet.domain.reelscounter.model.ReelPlatform
 import com.manvith.dopaminediet.domain.reelscounter.repository.ReelsCounterRepository
@@ -22,20 +23,12 @@ class ReelsCounterRepositoryImpl @Inject constructor(
     private fun todayKey(): String =
         SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date())
 
-    private fun androidx.datastore.preferences.core.Preferences.toSummary(date: String) =
-        ReelCountSummary(
-            dateKey = date,
-            counts = ReelPlatform.entries.associateWith {
-                this[PreferencesKeys.reelCount(date, it)] ?: 0
-            }
-        )
-
     override fun observeTodayCount(): Flow<ReelCountSummary> =
-        preferences.reelsCounter.data.map { it.toSummary(todayKey()) }
+        preferences.reelsCounter.data.map { it.toReelCountSummary(todayKey()) }
 
     override suspend fun getTodayCount(): ReelCountSummary {
         val date = todayKey()
-        return preferences.reelsCounter.data.first().toSummary(date)
+        return preferences.reelsCounter.data.first().toReelCountSummary(date)
     }
 
     override suspend fun recordInteraction(platform: ReelPlatform) {
