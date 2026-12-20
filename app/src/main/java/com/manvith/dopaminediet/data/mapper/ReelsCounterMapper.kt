@@ -15,3 +15,12 @@ fun Preferences.toReelCountSummary(dateKey: String): ReelCountSummary =
             this[PreferencesKeys.reelCount(dateKey, platform)] ?: 0
         }
     )
+
+ 
+fun Preferences.toDailyReelCount(dateKey: String): com.manvith.dopaminediet.domain.reelscounter.model.DailyReelCount =
+    com.manvith.dopaminediet.domain.reelscounter.model.DailyReelCount(
+        dateKey = dateKey,
+        counts = ReelPlatform.entries.associateWith { platform ->
+            this[PreferencesKeys.reelCount(dateKey, platform)] ?: 0
+        }
+    )
