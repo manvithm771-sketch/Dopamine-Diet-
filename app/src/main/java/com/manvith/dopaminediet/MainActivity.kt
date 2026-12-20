@@ -3,9 +3,9 @@ package com.manvith.dopaminediet
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import dagger.hilt.android.AndroidEntryPoint
 import com.manvith.dopaminediet.core.designsystem.theme.DopamineDietTheme
-import com.manvith.dopaminediet.core.navigation.DopamineDietNavHost
+import com.manvith.dopaminediet.ui.navigation.DopamineDietNavHost
+import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
