@@ -14,5 +14,5 @@ object PreferencesKeys {
     val WEBSITE_PROTECTION_ACTIVE = booleanPreferencesKey("website_protection_active")
 
     fun reelCount(date: String, platform: ReelPlatform) =
-        intPreferencesKey("reels:$date:${platform.name}")
+        intPreferencesKey("$date:${platform.name}")
 }
