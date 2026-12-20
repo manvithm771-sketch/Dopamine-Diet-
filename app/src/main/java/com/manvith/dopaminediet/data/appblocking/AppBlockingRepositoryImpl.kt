@@ -15,7 +15,7 @@ class AppBlockingRepositoryImpl @Inject constructor(
 ) : AppBlockingRepository {
 
     override fun observeBlockedPackages(): Flow<Set<String>> =
-        preferences.dataStore.data.map { values ->
+        preferences.appBlocking.data.map { values ->
             values[PreferencesKeys.BLOCKED_PACKAGE_NAMES] ?: emptySet()
         }
 
