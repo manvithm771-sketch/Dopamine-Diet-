@@ -139,29 +139,26 @@ fun AppBlockingScreen(
                 ) {
                     Text("Keep blocking active", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Some phones stop background services to save battery. These optional steps help Android keep app blocking running.",
+                        "Battery: set Dopamine Diet to No restrictions in Battery optimization.",
                         style = MaterialTheme.typography.bodySmall
                     )
-                    Text(
-                        "1. Battery: open Battery optimization, find Dopamine Diet, and choose No restrictions (or Don’t optimize).",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                    TextButton(
-                        onClick = {
-                            runCatching {
-                                context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        TextButton(
+                            onClick = {
+                                runCatching {
+                                    context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                                }
                             }
-                        }
-                    ) { Text("Open battery optimization settings") }
+                        ) { Text("Battery settings") }
+                        TextButton(
+                            onClick = { openManufacturerAutostartSettings(context) }
+                        ) { Text("Autostart settings") }
+                    }
                     Text(
-                        "2. Autostart: allow Dopamine Diet to start automatically if your phone provides this setting. This is commonly relevant on Xiaomi, Oppo, Vivo and Realme. Samsung users can review background battery usage in App info.",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                    TextButton(
-                        onClick = { openManufacturerAutostartSettings(context) }
-                    ) { Text("Open autostart / app settings") }
-                    Text(
-                        "3. Open Recent apps and lock Dopamine Diet in the Recents screen if your phone supports app locking.",
+                        "Autostart is especially relevant on Xiaomi, Oppo, Vivo and Realme. On Samsung, review background battery usage in App info. Finally, lock Dopamine Diet in Recent apps if your phone supports it.",
                         style = MaterialTheme.typography.bodySmall
                     )
                     Row(
@@ -305,11 +302,19 @@ private fun openManufacturerAutostartSettings(context: android.content.Context) 
         else -> null
     }
 
-    val launchIntent = candidate?.takeIf {
-        runCatching { it.resolveActivity(context.packageManager) != null }.getOrDefault(false)
-    } ?: Intent(
+    val appInfoIntent = Intent(
         Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
         Uri.parse("package:${context.packageName}")
     )
-    runCatching { context.startActivity(launchIntent) }
+    if (candidate == null) {
+        runCatching { context.startActivity(appInfoIntent) }
+        return
+    }
+    val openedManufacturerPage = runCatching {
+        context.startActivity(candidate)
+        true
+    }.getOrDefault(false)
+    if (!openedManufacturerPage) {
+        runCatching { context.startActivity(appInfoIntent) }
+    }
 }
