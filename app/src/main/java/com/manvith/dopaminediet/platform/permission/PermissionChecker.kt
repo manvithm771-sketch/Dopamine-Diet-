@@ -4,6 +4,7 @@ import android.app.AppOpsManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
+import android.net.VpnService
 import android.os.Build
 import android.os.Process
 import android.provider.Settings
@@ -24,9 +25,11 @@ class PermissionChecker @Inject constructor(
         PermissionType.ACCESSIBILITY_REELS_COUNTER ->
             checkAccessibility(PermissionConstants.ACCESSIBILITY_SERVICE_REELS_COUNTER)
         PermissionType.NOTIFICATIONS -> checkNotifications()
+        PermissionType.VPN_SERVICE ->
+            if (VpnService.prepare(context) == null) PermissionStatus.GRANTED
+            else PermissionStatus.REQUIRES_SETTINGS
         PermissionType.FOREGROUND_SERVICE -> checkForegroundServiceDeclaration()
-        // The app uses a launcher-intent <queries> declaration. This is package
-        // visibility filtering, not a user-granted runtime permission.
+        // Launcher-intent <queries> is package visibility, not a runtime permission.
         PermissionType.INSTALLED_APPS_VISIBILITY -> PermissionStatus.NOT_REQUIRED
     }
 
@@ -45,7 +48,6 @@ class PermissionChecker @Inject constructor(
             context.contentResolver,
             Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
         ).orEmpty()
-
         val component = ComponentName(context.packageName, serviceClassName).flattenToString()
         val enabled = enabledServices.split(':').any { it.equals(component, ignoreCase = true) }
         return if (enabled) PermissionStatus.GRANTED else PermissionStatus.REQUIRES_SETTINGS
@@ -65,15 +67,12 @@ class PermissionChecker @Inject constructor(
         val requested = try {
             @Suppress("DEPRECATION")
             packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
-                .requestedPermissions
-                .orEmpty()
-                .toSet()
+                .requestedPermissions.orEmpty().toSet()
         } catch (_: PackageManager.NameNotFoundException) {
             return PermissionStatus.UNAVAILABLE
         }
 
-        val baseDeclared =
-            PermissionConstants.PERMISSION_FOREGROUND_SERVICE in requested
+        val baseDeclared = PermissionConstants.PERMISSION_FOREGROUND_SERVICE in requested
         val specialUseDeclared = Build.VERSION.SDK_INT < 34 ||
             PermissionConstants.PERMISSION_FOREGROUND_SERVICE_SPECIAL_USE in requested
 
