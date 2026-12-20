@@ -173,7 +173,7 @@ private data class BrainState(val label: String, val description: String, val im
 
 private fun brainStateFor(count: Int): BrainState = when {
     count <= 20 -> BrainState("Fresh", "Your detected scrolling activity is currently low.", R.drawable.fresh)
-    count <= 50 -> BrainState("Mildly Distracted", "A few more scroll interactions have been detected.", R.drawable.distracted)
+    count <= 50 -> BrainState("Mildly Distracted", "A few more scroll interactions have been detected.", R.drawable.tired)
     count <= 100 -> BrainState("Distracted", "Your scrolling activity has increased today.", R.drawable.distracted)
     count <= 150 -> BrainState("Confused", "Your detected scrolling activity is in a higher range.", R.drawable.confused)
     count <= 200 -> BrainState("Unfocused", "Many scroll interactions have been detected today.", R.drawable.dull)
