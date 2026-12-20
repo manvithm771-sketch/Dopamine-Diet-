@@ -23,7 +23,7 @@ class WebsiteBlockingRepositoryImpl @Inject constructor(
 ) : WebsiteBlockingRepository {
     override fun observeBlockedWebsites(): Flow<List<BlockedWebsite>> =
         context.websiteBlockingDataStore.data.map { preferences ->
-            (preferences[blockedWebsiteDomainsKey] ?: emptySet()).sorted().map(::BlockedWebsite)
+            (preferences[blockedWebsiteDomainsKey] ?: emptySet()).sorted().map { BlockedWebsite(it) }
         }
 
     override fun observeProtectionActive(): Flow<Boolean> =
