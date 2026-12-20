@@ -31,6 +31,7 @@ class InstalledAppsDataSource @Inject constructor(
             "com.samsung.android.app.telephonyui"
         )
 
+        val excludedLabels = setOf("settings", "phone", "dialer")
         val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         return packageManager.queryIntentActivities(launcherIntent, 0)
             .asSequence()
@@ -43,6 +44,7 @@ class InstalledAppsDataSource @Inject constructor(
                     ?.trim()
                     ?.takeIf { it.isNotEmpty() }
                     ?: return@mapNotNull null
+                if (label.lowercase() in excludedLabels) return@mapNotNull null
                 PlatformInstalledApp(packageName = packageName, appName = label)
             }
             .distinctBy { it.packageName }
