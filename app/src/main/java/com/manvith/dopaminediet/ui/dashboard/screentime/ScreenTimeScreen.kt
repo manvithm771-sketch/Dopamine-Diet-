@@ -117,6 +117,14 @@ fun ScreenTimeScreen(
                     }
                 }
             }
+            item {
+                DarkPanel {
+                    Text("App Management", color = ScreenText, fontWeight = FontWeight.SemiBold)
+                    ManagementRow(title = "App Blocking", subtitle = "Choose apps to block", symbol = "⬡", onClick = onOpenAppBlocking)
+                    androidx.compose.material3.HorizontalDivider(color = Color(0xFF353535))
+                    ManagementRow(title = "Website Blocking", subtitle = "Manage blocked websites", symbol = "◎", onClick = onOpenWebsiteBlocking)
+                }
+            }
 
             else -> {
                 item {
