@@ -26,6 +26,8 @@ import com.manvith.dopaminediet.R
 import com.manvith.dopaminediet.domain.reelscounter.model.ReelPlatform
 import com.manvith.dopaminediet.domain.reelscounter.model.DailyReelCount
 import com.manvith.dopaminediet.feature.reelscounter.ReelsCounterViewModel
+import com.manvith.dopaminediet.feature.reelsblocking.ReelsBlockingViewModel
+import com.manvith.dopaminediet.feature.shortsblocking.ShortsBlockingViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -40,9 +42,13 @@ fun ScrollScreen(
     onOpenAnalysis: () -> Unit = {},
     onOpenReelsBlocking: () -> Unit = {},
     onOpenShortsBlocking: () -> Unit = {},
-    viewModel: ReelsCounterViewModel = hiltViewModel()
+    viewModel: ReelsCounterViewModel = hiltViewModel(),
+    reelsBlockingViewModel: ReelsBlockingViewModel = hiltViewModel(),
+    shortsBlockingViewModel: ShortsBlockingViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
+    val reelsBlockingState by reelsBlockingViewModel.uiState.collectAsState()
+    val shortsBlockingState by shortsBlockingViewModel.uiState.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, viewModel) {
         val observer = LifecycleEventObserver { _, event ->
@@ -141,21 +147,32 @@ fun ScrollScreen(
                 Text("TAKE CONTROL OF SHORT-FORM VIDEO", color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Text("Set up separate restrictions for Reels and YouTube Shorts.", color = MutedText, style = MaterialTheme.typography.bodySmall)
                 Spacer(Modifier.height(10.dp))
-                Button(
-                    onClick = onOpenReelsBlocking,
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Color(0xFF101114)),
-                    shape = RoundedCornerShape(14.dp)
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Reels Blocking", fontWeight = FontWeight.SemiBold)
+                    Column(Modifier.weight(1f)) {
+                        Text("Reels Blocking", color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Text("Instagram and Facebook Reels", color = MutedText, style = MaterialTheme.typography.bodySmall)
+                    }
+                    Switch(
+                        checked = reelsBlockingState.settings.isEnabled,
+                        onCheckedChange = reelsBlockingViewModel::setEnabled
+                    )
                 }
-                OutlinedButton(
-                    onClick = onOpenShortsBlocking,
+                HorizontalDivider(color = Color(0xFF343740))
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("YouTube Shorts Blocking", fontWeight = FontWeight.SemiBold)
+                    Column(Modifier.weight(1f)) {
+                        Text("YouTube Shorts Blocking", color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Text("Restrict the Shorts feed", color = MutedText, style = MaterialTheme.typography.bodySmall)
+                    }
+                    Switch(
+                        checked = shortsBlockingState.settings.isEnabled,
+                        onCheckedChange = shortsBlockingViewModel::setEnabled
+                    )
                 }
             }
         }
