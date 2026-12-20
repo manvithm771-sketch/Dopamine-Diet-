@@ -17,6 +17,8 @@ import com.manvith.dopaminediet.feature.settings.presentation.PermissionsScreen
 import com.manvith.dopaminediet.feature.settings.presentation.PrivacyPolicyScreen
 import com.manvith.dopaminediet.feature.settings.presentation.SettingsScreen
 import com.manvith.dopaminediet.ui.dashboard.screentime.ScreenTimeScreen
+import com.manvith.dopaminediet.ui.dashboard.screentime.AppBlockingScreen
+import com.manvith.dopaminediet.ui.dashboard.screentime.WebsiteBlockingScreen
 
 @Composable
 fun DopamineDietNavHost() {
@@ -34,7 +36,14 @@ fun DopamineDietNavHost() {
                 ScrollScreen(onOpenAnalysis = { navController.navigate(Screen.Analysis.route) })
             }
             composable(Screen.Analysis.route) { AnalysisScreen() }
-            composable(Screen.ScreenTime.route) { ScreenTimeScreen() }
+            composable(Screen.ScreenTime.route) {
+                ScreenTimeScreen(
+                    onOpenAppBlocking = { navController.navigate(Screen.AppBlocking.route) },
+                    onOpenWebsiteBlocking = { navController.navigate(Screen.WebsiteBlocking.route) }
+                )
+            }
+            composable(Screen.AppBlocking.route) { AppBlockingScreen() }
+            composable(Screen.WebsiteBlocking.route) { WebsiteBlockingScreen() }
             composable(Screen.Settings.route) {
                 SettingsScreen(
                     onOpenPermissions = { navController.navigate(Screen.SettingsPermissions.route) },
