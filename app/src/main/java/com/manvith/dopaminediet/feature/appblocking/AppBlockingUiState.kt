@@ -8,5 +8,6 @@ data class AppBlockingUiState(
     val blockedPackageNames: Set<String> = emptySet(),
     val searchQuery: String = "",
     val isAccessibilityServiceEnabled: Boolean = false,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val keepBlockingSetupCompleted: Boolean = false
 )
