@@ -2,6 +2,9 @@
 
 Owns the user-facing reels restriction feature.
 
-Keep Compose screens, UI state, ViewModels, and feature-specific presentation logic here. Android enforcement mechanisms belong in the platform layer and are accessed through domain contracts.
+Planned files:
+- `ReelsBlockingScreen.kt` — Compose screen.
+- `ReelsBlockingViewModel.kt` — screen state and settings actions.
+- `ReelsBlockingUiState.kt` — immutable UI state.
 
-This folder is an architectural placeholder; no blocking behavior is implemented by this README.
+Blocking settings and rules belong in the domain layer. Android accessibility enforcement belongs in the platform layer. Reels counting remains separate and must not be changed while implementing reels blocking.
