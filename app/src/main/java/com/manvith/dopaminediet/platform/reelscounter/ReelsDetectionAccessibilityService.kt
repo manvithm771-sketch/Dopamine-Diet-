@@ -14,30 +14,62 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /**
- * Estimates feed interactions from scroll events in supported apps.
- * Does not retrieve or store window text, labels, or video content.
+ * Records a privacy-minimal estimate of short-form-feed scroll interactions.
+ *
+ * Accessibility scroll events do not prove that a Reel or Short was displayed.
+ * This service therefore never labels an interaction as a verified video view.
+ * It does not request or inspect the accessibility node tree.
  */
 @AndroidEntryPoint
 class ReelsDetectionAccessibilityService : AccessibilityService() {
+
     @Inject lateinit var repository: ReelsCounterRepository
+
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private var lastRecordedAt = 0L
-    private var lastPlatform: ReelPlatform? = null
+
+    // Keep independent throttling state for each supported app. A single global
+    // throttle incorrectly couples Instagram, YouTube and Facebook activity.
+    private val lastRecordedAtByPlatform = mutableMapOf<ReelPlatform, Long>()
+    private val lastEventTimeByPlatform = mutableMapOf<ReelPlatform, Long>()
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event?.eventType != AccessibilityEvent.TYPE_VIEW_SCROLLED) return
-        val platform = ReelPlatform.fromPackageName(event.packageName?.toString() ?: return) ?: return
+
+        val packageName = event.packageName?.toString() ?: return
+        val platform = ReelPlatform.fromPackageName(packageName) ?: return
+
+        val eventTime = event.eventTime
+        val previousEventTime = lastEventTimeByPlatform[platform]
+        // Android can dispatch the same event more than once. Drop exact repeats.
+        if (previousEventTime == eventTime) return
+
         val now = SystemClock.elapsedRealtime()
-        if (platform == lastPlatform && now - lastRecordedAt < 1_500L) return
-        lastPlatform = platform
-        lastRecordedAt = now
-        serviceScope.launch { runCatching { repository.recordInteraction(platform) } }
+        val previousRecordedAt = lastRecordedAtByPlatform[platform] ?: 0L
+        if (now - previousRecordedAt < MIN_RECORD_INTERVAL_MS) {
+            lastEventTimeByPlatform[platform] = eventTime
+            return
+        }
+
+        lastEventTimeByPlatform[platform] = eventTime
+        lastRecordedAtByPlatform[platform] = now
+
+        serviceScope.launch {
+            runCatching { repository.recordInteraction(platform) }
+        }
     }
 
     override fun onInterrupt() = Unit
 
     override fun onDestroy() {
         serviceScope.cancel()
+        lastRecordedAtByPlatform.clear()
+        lastEventTimeByPlatform.clear()
         super.onDestroy()
+    }
+
+    private companion object {
+        // Limits duplicate accessibility callbacks while allowing normal feed use
+        // to register more than one interaction during a longer session.
+        const val MIN_RECORD_INTERVAL_MS = 900L
     }
 }
