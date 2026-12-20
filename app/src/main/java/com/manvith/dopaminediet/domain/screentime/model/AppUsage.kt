@@ -1,4 +1,4 @@
-package com.manvith.dopaminediet.domain.usage.model
+package com.manvith.dopaminediet.domain.screentime.model
 
 data class AppUsage(
     val packageName: String,
