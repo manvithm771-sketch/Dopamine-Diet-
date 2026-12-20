@@ -2,6 +2,7 @@ package com.manvith.dopaminediet.platform.appblocking
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.PixelFormat
 import android.os.SystemClock
 import android.view.Gravity
