@@ -9,6 +9,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.manvith.dopaminediet.feature.scroll.presentation.AnalysisScreen
 import com.manvith.dopaminediet.feature.scroll.presentation.ScrollScreen
 import com.manvith.dopaminediet.feature.settings.presentation.FAQScreen
 import com.manvith.dopaminediet.feature.settings.presentation.FeatureRequestAndIssueScreen
@@ -25,47 +26,27 @@ fun DopamineDietNavHost() {
 
     Scaffold(
         bottomBar = {
-            DashboardBottomNavigation(
-                currentRoute = currentRoute,
-                onNavigate = navController::navigateTo
-            )
+            DashboardBottomNavigation(currentRoute = currentRoute, onNavigate = navController::navigateTo)
         }
     ) { innerPadding ->
-        NavHost(
-            navController = navController,
-            startDestination = Screen.Scroll.route,
-            modifier = Modifier.padding(innerPadding)
-        ) {
-            composable(Screen.Scroll.route) { ScrollScreen() }
+        NavHost(navController = navController, startDestination = Screen.Scroll.route, modifier = Modifier.padding(innerPadding)) {
+            composable(Screen.Scroll.route) {
+                ScrollScreen(onOpenAnalysis = { navController.navigate(Screen.Analysis.route) })
+            }
+            composable(Screen.Analysis.route) { AnalysisScreen() }
             composable(Screen.ScreenTime.route) { ScreenTimeScreen() }
             composable(Screen.Settings.route) {
                 SettingsScreen(
-                    onOpenPermissions = {
-                        navController.navigate(Screen.SettingsPermissions.route)
-                    },
-                    onOpenFaq = {
-                        navController.navigate(Screen.SettingsFaq.route)
-                    },
-                    onOpenFeatureRequestAndIssue = {
-                        navController.navigate(Screen.SettingsFeatureRequestAndIssue.route)
-                    },
-                    onOpenPrivacyPolicy = {
-                        navController.navigate(Screen.SettingsPrivacyPolicy.route)
-                    }
+                    onOpenPermissions = { navController.navigate(Screen.SettingsPermissions.route) },
+                    onOpenFaq = { navController.navigate(Screen.SettingsFaq.route) },
+                    onOpenFeatureRequestAndIssue = { navController.navigate(Screen.SettingsFeatureRequestAndIssue.route) },
+                    onOpenPrivacyPolicy = { navController.navigate(Screen.SettingsPrivacyPolicy.route) }
                 )
             }
-            composable(Screen.SettingsPermissions.route) {
-                PermissionsScreen(onBack = { navController.popBackStack() })
-            }
-            composable(Screen.SettingsFaq.route) {
-                FAQScreen(onBack = { navController.popBackStack() })
-            }
-            composable(Screen.SettingsFeatureRequestAndIssue.route) {
-                FeatureRequestAndIssueScreen(onBack = { navController.popBackStack() })
-            }
-            composable(Screen.SettingsPrivacyPolicy.route) {
-                PrivacyPolicyScreen(onBack = { navController.popBackStack() })
-            }
+            composable(Screen.SettingsPermissions.route) { PermissionsScreen(onBack = { navController.popBackStack() }) }
+            composable(Screen.SettingsFaq.route) { FAQScreen(onBack = { navController.popBackStack() }) }
+            composable(Screen.SettingsFeatureRequestAndIssue.route) { FeatureRequestAndIssueScreen(onBack = { navController.popBackStack() }) }
+            composable(Screen.SettingsPrivacyPolicy.route) { PrivacyPolicyScreen(onBack = { navController.popBackStack() }) }
         }
     }
 }
