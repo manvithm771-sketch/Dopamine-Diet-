@@ -1,7 +1,9 @@
 package com.manvith.dopaminediet.feature.settings.presentation
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -10,10 +12,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -27,7 +29,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+private val SettingsBackground = Color(0xFF080808)
+private val SettingsPanel = Color(0xFF1D1D1F)
+private val SettingsDividerColor = Color(0xFF383838)
+private val SettingsPrimaryText = Color(0xFFF5F5F5)
+private val SettingsSecondaryText = Color(0xFFA5A5A5)
+private val SettingsIconColor = Color(0xFFD7D7D7)
 
 private enum class SettingsPage { MAIN, APPEARANCE, ABOUT }
 
@@ -52,7 +64,7 @@ fun SettingsScreen(
         SettingsPage.APPEARANCE -> SettingsSubpage(
             title = "Appearance",
             heading = "Appearance preferences",
-            description = "Theme and appearance controls will be added here when the visual options are defined.",
+            description = "Theme and appearance controls will be added here when the available options are defined.",
             onBack = { currentPage = SettingsPage.MAIN }
         )
         SettingsPage.ABOUT -> SettingsSubpage(
@@ -74,57 +86,189 @@ private fun SettingsMainContent(
     onOpenAbout: () -> Unit
 ) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+        modifier = Modifier
+            .fillMaxSize()
+            .background(SettingsBackground),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("Settings", style = MaterialTheme.typography.headlineLarge)
-                Text(
-                    "Make Dopamine Diet work the way you want.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            Text(
+                text = "Settings",
+                color = SettingsPrimaryText,
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 24.dp)
+            )
         }
+
         item {
-            SettingsSection("SETTINGS") {
-                SettingsRow("FAQ", "Frequently asked questions", "?", onOpenFaq)
-                SettingsDivider()
-                SettingsRow(
-                    "Permissions",
-                    "Review the access required by app features",
-                    "P",
-                    onOpenPermissions
+            ProfileHeader(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 28.dp)
+            )
+        }
+
+        item {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(SettingsPanel, RoundedCornerShape(22.dp))
+                    .padding(horizontal = 16.dp, vertical = 5.dp)
+            ) {
+                // Voice is shown in the approved visual layout. Its destination/behavior
+                // is intentionally not invented before a Voice feature is specified.
+                SettingsDisplayRow(
+                    title = "Voice",
+                    symbol = "♫"
                 )
-                SettingsDivider()
-                SettingsRow(
+                SettingsMenuDivider()
+                SettingsMenuRow("FAQ", "?", onOpenFaq)
+                SettingsMenuDivider()
+                SettingsMenuRow("Permissions", "♧", onOpenPermissions)
+                SettingsMenuDivider()
+                SettingsMenuRow(
                     "Feature Request & Issues",
-                    "Share ideas or report a problem",
-                    "+",
+                    "✉",
                     onOpenFeatureRequestAndIssue
                 )
-                SettingsDivider()
-                SettingsRow(
-                    "Privacy Policy",
-                    "Learn how app data is handled",
-                    "L",
-                    onOpenPrivacyPolicy
-                )
-                SettingsDivider()
-                SettingsRow("Appearance", "Customize the app's look", "A", onOpenAppearance)
-                SettingsDivider()
-                SettingsRow(
-                    "About Dopamine Diet",
-                    "App information and version details",
-                    "i",
-                    onOpenAbout
-                )
+                SettingsMenuDivider()
+                SettingsMenuRow("Privacy Policy", "▣", onOpenPrivacyPolicy)
             }
         }
-        item { Spacer(Modifier.height(8.dp)) }
+
+        item {
+            Spacer(Modifier.height(18.dp))
+            // These existing internal subpages remain available without adding
+            // extra rows to the screenshot-matched main menu.
+            TextButton(onClick = onOpenAppearance) {
+                Text("Appearance", color = SettingsSecondaryText)
+            }
+            TextButton(onClick = onOpenAbout) {
+                Text("About Dopamine Diet", color = SettingsSecondaryText)
+            }
+        }
     }
+}
+
+@Composable
+private fun ProfileHeader(modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(7.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(116.dp)
+                .background(Color(0xFF55575A), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "●",
+                color = Color(0xFFE5E5E5),
+                fontSize = 54.sp
+            )
+        }
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            Text(
+                text = "Your Profile",
+                color = SettingsPrimaryText,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Medium
+            )
+            Text(
+                text = "✎",
+                color = SettingsPrimaryText,
+                fontSize = 19.sp
+            )
+        }
+
+        Text(
+            text = "Account details",
+            color = SettingsSecondaryText,
+            style = MaterialTheme.typography.bodyMedium
+        )
+    }
+}
+
+@Composable
+private fun SettingsDisplayRow(
+    title: String,
+    symbol: String
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(68.dp)
+            .padding(horizontal = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        SettingsRowIcon(symbol)
+        Text(
+            text = title,
+            color = SettingsPrimaryText,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Medium
+        )
+    }
+}
+
+@Composable
+private fun SettingsMenuRow(
+    title: String,
+    symbol: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(68.dp)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        SettingsRowIcon(symbol)
+        Text(
+            text = title,
+            color = SettingsPrimaryText,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Medium
+        )
+    }
+}
+
+@Composable
+private fun SettingsRowIcon(symbol: String) {
+    Box(
+        modifier = Modifier.size(30.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = symbol,
+            color = SettingsIconColor,
+            fontSize = 23.sp,
+            fontWeight = FontWeight.Normal
+        )
+    }
+}
+
+@Composable
+private fun SettingsMenuDivider() {
+    HorizontalDivider(
+        color = SettingsDividerColor,
+        thickness = 0.7.dp
+    )
 }
 
 @Composable
@@ -137,94 +281,38 @@ private fun SettingsSubpage(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(SettingsBackground)
             .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        TextButton(onClick = onBack) { Text("‹  Back") }
-        Text(title, style = MaterialTheme.typography.headlineMedium)
-        Card(
+        TextButton(onClick = onBack) {
+            Text("‹  Back", color = SettingsPrimaryText)
+        }
+        Text(
+            text = title,
+            color = SettingsPrimaryText,
+            style = MaterialTheme.typography.headlineMedium
+        )
+        Surface(
             modifier = Modifier.fillMaxWidth(),
+            color = SettingsPanel,
             shape = RoundedCornerShape(18.dp)
         ) {
             Column(
                 modifier = Modifier.padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(heading, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = heading,
+                    color = SettingsPrimaryText,
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Text(
+                    text = description,
+                    color = SettingsSecondaryText,
+                    style = MaterialTheme.typography.bodyMedium
                 )
             }
         }
     }
-}
-
-@Composable
-private fun SettingsSection(title: String, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-        Text(
-            title,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary
-        )
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-        ) {
-            Column { content() }
-        }
-    }
-}
-
-@Composable
-private fun SettingsRow(
-    title: String,
-    description: String,
-    symbol: String,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 15.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(13.dp)
-    ) {
-        Surface(
-            shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
-        ) {
-            Text(
-                symbol,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-                color = MaterialTheme.colorScheme.primary,
-                style = MaterialTheme.typography.titleMedium
-            )
-        }
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(3.dp)
-        ) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(
-                description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Text("›", style = MaterialTheme.typography.headlineSmall, color = Color.Gray)
-    }
-}
-
-@Composable
-private fun SettingsDivider() {
-    HorizontalDivider(
-        modifier = Modifier.padding(horizontal = 16.dp),
-        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
-    )
 }
