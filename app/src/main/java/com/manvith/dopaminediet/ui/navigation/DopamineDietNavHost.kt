@@ -2,6 +2,14 @@ package com.manvith.dopaminediet.ui.navigation
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -34,9 +42,19 @@ fun DopamineDietNavHost() {
     ) { innerPadding ->
         NavHost(navController = navController, startDestination = Screen.Scroll.route, modifier = Modifier.padding(innerPadding)) {
             composable(Screen.Scroll.route) {
-                ScrollScreen(onOpenAnalysis = { navController.navigate(Screen.Analysis.route) })
+                ScrollScreen(
+                    onOpenAnalysis = { navController.navigate(Screen.Analysis.route) },
+                    onOpenReelsBlocking = { navController.navigate(Screen.ReelsBlocking.route) },
+                    onOpenShortsBlocking = { navController.navigate(Screen.ShortsBlocking.route) }
+                )
             }
             composable(Screen.Analysis.route) { AnalysisScreen() }
+            composable(Screen.ReelsBlocking.route) {
+                BlockingFeaturePlaceholderScreen(title = "Reels Blocking", onBack = { navController.popBackStack() })
+            }
+            composable(Screen.ShortsBlocking.route) {
+                BlockingFeaturePlaceholderScreen(title = "YouTube Shorts Blocking", onBack = { navController.popBackStack() })
+            }
             composable(Screen.ScreenTime.route) {
                 ScreenTimeScreen(
                     onOpenAppBlocking = { navController.navigate(Screen.AppBlocking.route) },
@@ -60,5 +78,18 @@ fun DopamineDietNavHost() {
             composable(Screen.SettingsFeatureRequestAndIssue.route) { FeatureRequestAndIssueScreen(onBack = { navController.popBackStack() }) }
             composable(Screen.SettingsPrivacyPolicy.route) { PrivacyPolicyScreen(onBack = { navController.popBackStack() }) }
         }
+    }
+}
+
+@Composable
+private fun BlockingFeaturePlaceholderScreen(title: String, onBack: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(title, style = MaterialTheme.typography.headlineSmall, color = Color.White)
+        Text("This feature screen is the next implementation step.", color = Color.LightGray)
+        TextButton(onClick = onBack) { Text("Back") }
     }
 }
