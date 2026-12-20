@@ -8,6 +8,7 @@ sealed class Screen(val route: String) {
     data object ScreenTime : Screen("screen_time")
     data object ReelsCounter : Screen("reels_counter")
     data object AppBlocking : Screen("app_blocking")
+    data object AppLimits : Screen("app_limits")
     data object WebsiteBlocking : Screen("website_blocking")
     data object Redirector : Screen("redirector")
     data object Focus : Screen("focus")
