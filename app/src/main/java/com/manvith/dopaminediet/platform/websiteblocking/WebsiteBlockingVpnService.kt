@@ -184,7 +184,7 @@ class WebsiteBlockingVpnService : VpnService() {
     }
 
     private fun setProtectionActive(active: Boolean) {
-        runBlocking { userPreferencesDataStore.edit { it[PreferencesKeys.WEBSITE_PROTECTION_ACTIVE] = active } }
+        runBlocking { websiteBlockingPreferencesDataStore.edit { it[PreferencesKeys.WEBSITE_PROTECTION_ACTIVE] = active } }
     }
 
     private fun buildNotification(): Notification {
