@@ -7,6 +7,7 @@ import com.manvith.dopaminediet.domain.appblocking.repository.AppBlockingReposit
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 @Singleton
@@ -17,6 +18,9 @@ class AppBlockingRepositoryImpl @Inject constructor(
         preferences.appBlocking.data.map { values ->
             values[PreferencesKeys.BLOCKED_PACKAGE_NAMES] ?: emptySet()
         }
+
+    override suspend fun getBlockedPackages(): Set<String> =
+        preferences.appBlocking.data.first()[PreferencesKeys.BLOCKED_PACKAGE_NAMES] ?: emptySet()
 
     override suspend fun setAppBlocked(packageName: String, isBlocked: Boolean) {
         preferences.appBlocking.edit { values ->
