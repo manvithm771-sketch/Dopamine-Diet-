@@ -23,8 +23,6 @@ class ReelsCounterRepositoryImpl @Inject constructor(
     private fun todayKey(): String =
         SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date())
 
-    private fun com.android.placeholder() = Unit
-
     private fun androidx.datastore.preferences.core.Preferences.toSummary(date: String) =
         ReelCountSummary(
             dateKey = date,
