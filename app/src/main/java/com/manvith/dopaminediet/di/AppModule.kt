@@ -1,11 +1,13 @@
 package com.manvith.dopaminediet.di
 
 import com.manvith.dopaminediet.data.repository.AppBlockingRepositoryImpl
+import com.manvith.dopaminediet.data.repository.AppLimitRepositoryImpl
 import com.manvith.dopaminediet.data.repository.InstalledAppsRepositoryImpl
 import com.manvith.dopaminediet.data.repository.ReelsCounterRepositoryImpl
 import com.manvith.dopaminediet.data.repository.ScreenTimeRepositoryImpl
 import com.manvith.dopaminediet.data.repository.WebsiteBlockingRepositoryImpl
 import com.manvith.dopaminediet.domain.appblocking.repository.AppBlockingRepository
+import com.manvith.dopaminediet.domain.applimits.repository.AppLimitRepository
 import com.manvith.dopaminediet.domain.appblocking.repository.InstalledAppsRepository
 import com.manvith.dopaminediet.domain.reelscounter.repository.ReelsCounterRepository
 import com.manvith.dopaminediet.domain.screentime.repository.ScreenTimeRepository
@@ -34,6 +36,10 @@ abstract class AppModule {
     @Binds
     @Singleton
     abstract fun bindAppBlockingRepository(implementation: AppBlockingRepositoryImpl): AppBlockingRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindAppLimitRepository(implementation: AppLimitRepositoryImpl): AppLimitRepository
 
     @Binds
     @Singleton
