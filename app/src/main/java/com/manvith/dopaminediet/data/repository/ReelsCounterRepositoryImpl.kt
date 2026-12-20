@@ -55,7 +55,8 @@ class ReelsCounterRepositoryImpl @Inject constructor(
     override suspend fun resetTodayCount() {
         val prefix = "${todayKey()}:"
         preferences.reelsCounter.edit { values ->
-            values.asMap().keys.filter { it.name.startsWith(prefix) }.forEach(values::remove)
+            val keysToRemove = values.asMap().keys.filter { it.name.startsWith(prefix) }
+            keysToRemove.forEach { key -> values.remove(key) }
         }
     }
 }
