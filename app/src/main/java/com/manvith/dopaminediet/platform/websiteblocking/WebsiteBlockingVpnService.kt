@@ -211,6 +211,12 @@ class WebsiteBlockingVpnService : VpnService() {
         stopForeground(STOP_FOREGROUND_REMOVE)
     }
 
+    override fun onRevoke() {
+        stopFiltering()
+        stopSelf()
+        super.onRevoke()
+    }
+
     override fun onDestroy() {
         stopFiltering()
         super.onDestroy()
