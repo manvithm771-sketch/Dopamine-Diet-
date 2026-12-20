@@ -13,7 +13,7 @@ import com.manvith.dopaminediet.feature.scroll.presentation.ScrollScreen
 import com.manvith.dopaminediet.feature.settings.presentation.SettingsScreen
 import com.manvith.dopaminediet.feature.screentime.presentation.ScreenTimeScreen
 import com.manvith.dopaminediet.feature.statistics.presentation.StatisticsScreen
-import com.manvith.dopaminediet.feature.websiteblocking.presentation.WebsiteBlockingScreen
+import com.manvith.dopaminediet.ui.websiteblocking.WebsiteBlockingScreen
 
 @Composable
 fun DopamineDietNavHost() {
