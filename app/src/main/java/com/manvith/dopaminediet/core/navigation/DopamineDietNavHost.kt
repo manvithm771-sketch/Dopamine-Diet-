@@ -6,6 +6,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.manvith.dopaminediet.feature.scroll.presentation.ScrollScreen
 import com.manvith.dopaminediet.feature.settings.presentation.SettingsScreen
+import com.manvith.dopaminediet.ui.dashboard.screentime.ScreenTimeScreen
 
 @Composable
 fun DopamineDietNavHost() {
@@ -17,6 +18,7 @@ fun DopamineDietNavHost() {
         startDestination = Screen.Scroll.route
     ) {
         composable(Screen.Scroll.route) { ScrollScreen() }
+        composable(Screen.ScreenTime.route) { ScreenTimeScreen() }
         composable(Screen.Settings.route) { SettingsScreen() }
     }
 }
