@@ -23,12 +23,12 @@ class WebsiteBlockingRepositoryImpl @Inject constructor(
         }
 
     override fun observeProtectionActive(): Flow<Boolean> =
-        preferences.dataStore.data.map { values ->
+        preferences.websiteBlocking.data.map { values ->
             values[PreferencesKeys.WEBSITE_PROTECTION_ACTIVE] ?: false
         }
 
     override suspend fun addWebsite(website: BlockedWebsite) {
-        preferences.dataStore.edit { values ->
+        preferences.websiteBlocking.edit { values ->
             val domains = (values[PreferencesKeys.BLOCKED_WEBSITE_DOMAINS] ?: emptySet())
                 .toMutableSet()
             domains.add(website.domain)
@@ -37,7 +37,7 @@ class WebsiteBlockingRepositoryImpl @Inject constructor(
     }
 
     override suspend fun removeWebsite(domain: String) {
-        preferences.dataStore.edit { values ->
+        preferences.websiteBlocking.edit { values ->
             val domains = (values[PreferencesKeys.BLOCKED_WEBSITE_DOMAINS] ?: emptySet())
                 .toMutableSet()
             domains.remove(domain)
@@ -46,7 +46,7 @@ class WebsiteBlockingRepositoryImpl @Inject constructor(
     }
 
     override suspend fun setProtectionActive(active: Boolean) {
-        preferences.dataStore.edit { values ->
+        preferences.websiteBlocking.edit { values ->
             values[PreferencesKeys.WEBSITE_PROTECTION_ACTIVE] = active
         }
     }
