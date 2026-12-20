@@ -9,6 +9,7 @@ import com.manvith.dopaminediet.domain.reelscounter.model.ReelPlatform
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 @Singleton
@@ -25,7 +26,7 @@ class ReelsBlockingRepositoryImpl @Inject constructor(
         }
 
     override suspend fun getSettings(): ReelsBlockingSettings =
-        observeSettings().let { flow -> kotlinx.coroutines.flow.first(flow) }
+        observeSettings().first()
 
     override suspend fun updateSettings(settings: ReelsBlockingSettings) {
         dataStore.appBlocking.edit { preferences ->
