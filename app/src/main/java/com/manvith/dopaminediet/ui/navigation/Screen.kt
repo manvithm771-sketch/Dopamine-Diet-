@@ -4,6 +4,7 @@ sealed class Screen(val route: String) {
     data object Onboarding : Screen("onboarding")
     data object Dashboard : Screen("dashboard")
     data object Scroll : Screen("scroll")
+    data object Analysis : Screen("analysis")
     data object ScreenTime : Screen("screen_time")
     data object ReelsCounter : Screen("reels_counter")
     data object AppBlocking : Screen("app_blocking")
