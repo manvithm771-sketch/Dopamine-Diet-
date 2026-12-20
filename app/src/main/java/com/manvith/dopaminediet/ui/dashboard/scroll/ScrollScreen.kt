@@ -38,6 +38,8 @@ private val Accent = Color(0xFFB7E4C7)
 @Composable
 fun ScrollScreen(
     onOpenAnalysis: () -> Unit = {},
+    onOpenReelsBlocking: () -> Unit = {},
+    onOpenShortsBlocking: () -> Unit = {},
     viewModel: ReelsCounterViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -132,6 +134,29 @@ fun ScrollScreen(
                 PlatformRow("Facebook", "com.facebook.katana", summary?.counts?.get(ReelPlatform.FACEBOOK) ?: 0)
                 Spacer(Modifier.height(10.dp))
                 Text("Estimated scroll events from supported apps. Other scrollable screens may also contribute; these are not verified video views.", color = MutedText, style = MaterialTheme.typography.labelSmall)
+            }
+        }
+        item {
+            DarkCard(Modifier.padding(horizontal = 16.dp)) {
+                Text("TAKE CONTROL OF SHORT-FORM VIDEO", color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text("Set up separate restrictions for Reels and YouTube Shorts.", color = MutedText, style = MaterialTheme.typography.bodySmall)
+                Spacer(Modifier.height(10.dp))
+                Button(
+                    onClick = onOpenReelsBlocking,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Color(0xFF101114)),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Text("Reels Blocking", fontWeight = FontWeight.SemiBold)
+                }
+                OutlinedButton(
+                    onClick = onOpenShortsBlocking,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+                ) {
+                    Text("YouTube Shorts Blocking", fontWeight = FontWeight.SemiBold)
+                }
             }
         }
         item {
