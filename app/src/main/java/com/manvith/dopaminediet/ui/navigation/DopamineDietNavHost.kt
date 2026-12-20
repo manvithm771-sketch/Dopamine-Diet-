@@ -10,8 +10,10 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.manvith.dopaminediet.feature.scroll.presentation.ScrollScreen
-import com.manvith.dopaminediet.feature.settings.presentation.NotificationsSettingsScreen
-import com.manvith.dopaminediet.feature.settings.presentation.PermissionsSettingsScreen
+import com.manvith.dopaminediet.feature.settings.presentation.FAQScreen
+import com.manvith.dopaminediet.feature.settings.presentation.FeatureRequestAndIssueScreen
+import com.manvith.dopaminediet.feature.settings.presentation.PermissionsScreen
+import com.manvith.dopaminediet.feature.settings.presentation.PrivacyPolicyScreen
 import com.manvith.dopaminediet.feature.settings.presentation.SettingsScreen
 import com.manvith.dopaminediet.ui.dashboard.screentime.ScreenTimeScreen
 
@@ -38,15 +40,31 @@ fun DopamineDietNavHost() {
             composable(Screen.ScreenTime.route) { ScreenTimeScreen() }
             composable(Screen.Settings.route) {
                 SettingsScreen(
-                    onOpenPermissions = { navController.navigate(Screen.SettingsPermissions.route) },
-                    onOpenNotifications = { navController.navigate(Screen.SettingsNotifications.route) }
+                    onOpenPermissions = {
+                        navController.navigate(Screen.SettingsPermissions.route)
+                    },
+                    onOpenFaq = {
+                        navController.navigate(Screen.SettingsFaq.route)
+                    },
+                    onOpenFeatureRequestAndIssue = {
+                        navController.navigate(Screen.SettingsFeatureRequestAndIssue.route)
+                    },
+                    onOpenPrivacyPolicy = {
+                        navController.navigate(Screen.SettingsPrivacyPolicy.route)
+                    }
                 )
             }
             composable(Screen.SettingsPermissions.route) {
-                PermissionsSettingsScreen(onBack = { navController.popBackStack() })
+                PermissionsScreen(onBack = { navController.popBackStack() })
             }
-            composable(Screen.SettingsNotifications.route) {
-                NotificationsSettingsScreen(onBack = { navController.popBackStack() })
+            composable(Screen.SettingsFaq.route) {
+                FAQScreen(onBack = { navController.popBackStack() })
+            }
+            composable(Screen.SettingsFeatureRequestAndIssue.route) {
+                FeatureRequestAndIssueScreen(onBack = { navController.popBackStack() })
+            }
+            composable(Screen.SettingsPrivacyPolicy.route) {
+                PrivacyPolicyScreen(onBack = { navController.popBackStack() })
             }
         }
     }
