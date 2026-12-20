@@ -3,6 +3,8 @@ package com.manvith.dopaminediet.ui.dashboard.screentime
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.ComponentName
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.view.accessibility.AccessibilityManager
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
@@ -53,6 +55,7 @@ fun AppBlockingScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val diagnosticEntries by AppBlockingDiagnostics.entries.collectAsStateWithLifecycle()
     var showDiagnostics by rememberSaveable { mutableStateOf(false) }
+    var showKeepActiveSetup by rememberSaveable { mutableStateOf(true) }
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
@@ -120,6 +123,58 @@ fun AppBlockingScreen(
                     }
                 ) {
                     Text(if (state.isAccessibilityServiceEnabled) "Review accessibility settings" else "Enable accessibility service")
+                }
+            }
+        }
+        if (!state.keepBlockingSetupCompleted && showKeepActiveSetup) {
+            Spacer(Modifier.height(12.dp))
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.tertiaryContainer
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("Keep blocking active", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Some phones stop background services to save battery. These optional steps help Android keep app blocking running.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Text(
+                        "1. Battery: open Battery optimization, find Dopamine Diet, and choose No restrictions (or Don’t optimize).",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    TextButton(
+                        onClick = {
+                            runCatching {
+                                context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                            }
+                        }
+                    ) { Text("Open battery optimization settings") }
+                    Text(
+                        "2. Autostart: allow Dopamine Diet to start automatically if your phone provides this setting. This is commonly relevant on Xiaomi, Oppo, Vivo and Realme. Samsung users can review background battery usage in App info.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    TextButton(
+                        onClick = { openManufacturerAutostartSettings(context) }
+                    ) { Text("Open autostart / app settings") }
+                    Text(
+                        "3. Open Recent apps and lock Dopamine Diet in the Recents screen if your phone supports app locking.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        TextButton(onClick = { showKeepActiveSetup = false }) {
+                            Text("Skip for now")
+                        }
+                        TextButton(onClick = viewModel::completeKeepBlockingSetup) {
+                            Text("I've completed this")
+                        }
+                    }
                 }
             }
         }
@@ -220,4 +275,41 @@ private fun AppSelectionRow(
             Switch(checked = selected, onCheckedChange = onSelectedChange)
         }
     }
+}
+
+
+private fun openManufacturerAutostartSettings(context: android.content.Context) {
+    val manufacturer = Build.MANUFACTURER.lowercase()
+    val candidate = when {
+        manufacturer.contains("xiaomi") || manufacturer.contains("redmi") || manufacturer.contains("poco") ->
+            Intent().setComponent(
+                ComponentName(
+                    "com.miui.securitycenter",
+                    "com.miui.permcenter.autostart.AutoStartManagementActivity"
+                )
+            )
+        manufacturer.contains("oppo") || manufacturer.contains("realme") ->
+            Intent().setComponent(
+                ComponentName(
+                    "com.coloros.safecenter",
+                    "com.coloros.safecenter.permission.startup.StartupAppListActivity"
+                )
+            )
+        manufacturer.contains("vivo") || manufacturer.contains("iqoo") ->
+            Intent().setComponent(
+                ComponentName(
+                    "com.iqoo.secure",
+                    "com.iqoo.secure.safeguard.PurviewTabActivity"
+                )
+            )
+        else -> null
+    }
+
+    val launchIntent = candidate?.takeIf {
+        runCatching { it.resolveActivity(context.packageManager) != null }.getOrDefault(false)
+    } ?: Intent(
+        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+        Uri.parse("package:${context.packageName}")
+    )
+    runCatching { context.startActivity(launchIntent) }
 }
