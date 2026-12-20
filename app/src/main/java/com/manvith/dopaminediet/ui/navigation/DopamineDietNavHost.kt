@@ -11,7 +11,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.manvith.dopaminediet.feature.scroll.presentation.ScrollScreen
 import com.manvith.dopaminediet.feature.settings.presentation.SettingsScreen
-import com.manvith.dopaminediet.ui.dashboard.DashboardBottomNavigation
 import com.manvith.dopaminediet.ui.dashboard.screentime.ScreenTimeScreen
 
 @Composable
