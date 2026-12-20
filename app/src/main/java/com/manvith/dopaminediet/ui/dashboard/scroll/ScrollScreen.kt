@@ -19,6 +19,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.manvith.dopaminediet.R
 import com.manvith.dopaminediet.domain.reelscounter.model.ReelPlatform
 import com.manvith.dopaminediet.domain.reelscounter.model.DailyReelCount
@@ -38,6 +41,14 @@ fun ScrollScreen(
     viewModel: ReelsCounterViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, viewModel) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) viewModel.reload()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     val summary = state.summary
     val total = summary?.totalCount ?: 0
     val brain = brainStateFor(total)
@@ -65,7 +76,7 @@ fun ScrollScreen(
         }
         item {
             DarkCard(Modifier.padding(horizontal = 16.dp)) {
-                Text("TODAY'S REEL SCROLLS", color = MutedText, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                Text("TODAY'S SHORT-FEED SCROLLS", color = MutedText, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(if (state.isLoading && summary == null) "—" else total.toString(), color = Color.White, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
@@ -116,11 +127,11 @@ fun ScrollScreen(
                 Spacer(Modifier.height(12.dp))
                 PlatformRow("Instagram", "com.instagram.android", summary?.counts?.get(ReelPlatform.INSTAGRAM) ?: 0)
                 Spacer(Modifier.height(12.dp))
-                PlatformRow("YouTube Shorts", "com.google.android.youtube", summary?.counts?.get(ReelPlatform.YOUTUBE) ?: 0)
+                PlatformRow("YouTube", "com.google.android.youtube", summary?.counts?.get(ReelPlatform.YOUTUBE) ?: 0)
                 Spacer(Modifier.height(12.dp))
                 PlatformRow("Facebook", "com.facebook.katana", summary?.counts?.get(ReelPlatform.FACEBOOK) ?: 0)
                 Spacer(Modifier.height(10.dp))
-                Text("Counts represent throttled accessibility scroll events, not verified videos watched.", color = MutedText, style = MaterialTheme.typography.labelSmall)
+                Text("Estimated scroll events from supported apps. Other scrollable screens may also contribute; these are not verified video views.", color = MutedText, style = MaterialTheme.typography.labelSmall)
             }
         }
         item {
