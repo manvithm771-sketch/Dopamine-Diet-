@@ -15,6 +15,9 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import com.manvith.dopaminediet.domain.appblocking.usecase.GetBlockedAppsUseCase
 import com.manvith.dopaminediet.domain.appblocking.usecase.ObserveBlockedAppsUseCase
+import com.manvith.dopaminediet.domain.applimits.usecase.GetAppLimitsUseCase
+import com.manvith.dopaminediet.platform.screentime.ScreenTimeDataSource
+import java.util.Calendar
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -28,6 +31,8 @@ import kotlinx.coroutines.launch
 class AppBlockingAccessibilityService : AccessibilityService() {
     @Inject lateinit var observeBlockedApps: ObserveBlockedAppsUseCase
     @Inject lateinit var getBlockedApps: GetBlockedAppsUseCase
+    @Inject lateinit var getAppLimits: GetAppLimitsUseCase
+    @Inject lateinit var screenTimeDataSource: ScreenTimeDataSource
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     @Volatile private var blockedPackages: Set<String> = emptySet()
@@ -133,22 +138,52 @@ class AppBlockingAccessibilityService : AccessibilityService() {
     }
 
     private fun evaluateForegroundPackage(packageName: String, blocked: Set<String>) {
-        if (packageName !in blocked) {
-            AppBlockingDiagnostics.record(
-                "Decision=not blocked; package=$packageName; reason=not present in blocklist"
-            )
-            if (overlayView != null) {
-                val dismissed = runCatching {
-                    removeBlockingOverlay()
-                    true
-                }.getOrDefault(false)
-                AppBlockingDiagnostics.record(
-                    "Overlay dismiss; package=$packageName; success=$dismissed"
-                )
+        serviceScope.launch {
+            val appLimit = runCatching {
+                getAppLimits().firstOrNull { it.packageName == packageName }
+            }.getOrNull()
+            val limitReached = if (appLimit == null || !screenTimeDataSource.hasUsageAccess()) {
+                false
+            } else {
+                val now = System.currentTimeMillis()
+                val midnight = Calendar.getInstance().apply {
+                    timeInMillis = now
+                    set(Calendar.HOUR_OF_DAY, 0)
+                    set(Calendar.MINUTE, 0)
+                    set(Calendar.SECOND, 0)
+                    set(Calendar.MILLISECOND, 0)
+                }.timeInMillis
+                val usedMillis = runCatching {
+                    screenTimeDataSource.queryUsage(midnight, now)
+                        .firstOrNull { it.packageName == packageName }?.foregroundTimeMillis ?: 0L
+                }.getOrDefault(0L)
+                usedMillis >= appLimit.limitSeconds * 1_000L
             }
-            return
-        }
 
+            if (limitReached) {
+                enforceBlock(packageName, "daily time limit reached")
+                return@launch
+            }
+            if (packageName !in blocked) {
+                AppBlockingDiagnostics.record(
+                    "Decision=not blocked; package=$packageName; reason=no blocklist entry and app limit not reached"
+                )
+                if (overlayView != null) {
+                    val dismissed = runCatching {
+                        removeBlockingOverlay()
+                        true
+                    }.getOrDefault(false)
+                    AppBlockingDiagnostics.record(
+                        "Overlay dismiss; package=$packageName; success=$dismissed"
+                    )
+                }
+                return@launch
+            }
+            enforceBlock(packageName, "package is in blocklist")
+        }
+    }
+
+    private fun enforceBlock(packageName: String, reason: String) {
         val now = SystemClock.elapsedRealtime()
         val previous = lastBlockedAt[packageName]
         if (previous != null && now - previous < BLOCK_COOLDOWN_MS) {
@@ -159,16 +194,13 @@ class AppBlockingAccessibilityService : AccessibilityService() {
         }
         lastBlockedAt[packageName] = now
         lastBlockedAt.entries.removeAll { now - it.value > COOLDOWN_RETENTION_MS }
-        AppBlockingDiagnostics.record(
-            "Decision=blocked; package=$packageName; reason=package is in blocklist"
-        )
+        AppBlockingDiagnostics.record("Decision=blocked; package=$packageName; reason=$reason")
 
         AppBlockingDiagnostics.record("Action attempt=home; package=$packageName")
         val homeResult = runCatching { performGlobalAction(GLOBAL_ACTION_HOME) }
         AppBlockingDiagnostics.record(
             "Action result=home; package=$packageName; success=${homeResult.getOrNull() == true}; error=${homeResult.exceptionOrNull()?.message}"
         )
-
         AppBlockingDiagnostics.record("Action attempt=overlay; package=$packageName")
         val overlayResult = runCatching {
             showBlockingOverlay(packageName)
@@ -177,17 +209,12 @@ class AppBlockingAccessibilityService : AccessibilityService() {
         AppBlockingDiagnostics.record(
             "Action result=overlay; package=$packageName; success=${overlayResult.getOrNull() == true}; error=${overlayResult.exceptionOrNull()?.message}"
         )
-
         AppBlockingDiagnostics.record("Action attempt=activity; package=$packageName")
         val activityResult = runCatching {
             startActivity(
                 Intent(this, BlockedAppActivity::class.java)
                     .putExtra(BlockedAppActivity.EXTRA_PACKAGE_NAME, packageName)
-                    .addFlags(
-                        Intent.FLAG_ACTIVITY_NEW_TASK or
-                            Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                            Intent.FLAG_ACTIVITY_SINGLE_TOP
-                    )
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             )
             true
         }
