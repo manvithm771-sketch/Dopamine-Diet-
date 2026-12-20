@@ -22,6 +22,15 @@ class AppBlockingRepositoryImpl @Inject constructor(
     override suspend fun getBlockedPackages(): Set<String> =
         preferences.appBlocking.data.first()[PreferencesKeys.BLOCKED_PACKAGE_NAMES] ?: emptySet()
 
+    override suspend fun isKeepBlockingSetupCompleted(): Boolean =
+        preferences.appBlocking.data.first()[PreferencesKeys.KEEP_APP_BLOCKING_ACTIVE_SETUP_COMPLETED] ?: false
+
+    override suspend fun setKeepBlockingSetupCompleted(completed: Boolean) {
+        preferences.appBlocking.edit { values ->
+            values[PreferencesKeys.KEEP_APP_BLOCKING_ACTIVE_SETUP_COMPLETED] = completed
+        }
+    }
+
     override suspend fun setAppBlocked(packageName: String, isBlocked: Boolean) {
         preferences.appBlocking.edit { values ->
             val updated = (values[PreferencesKeys.BLOCKED_PACKAGE_NAMES] ?: emptySet()).toMutableSet()
