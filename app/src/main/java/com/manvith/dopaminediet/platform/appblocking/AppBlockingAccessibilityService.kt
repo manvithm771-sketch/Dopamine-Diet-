@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.os.SystemClock
 import android.view.Gravity
 import android.view.View
@@ -42,6 +43,7 @@ class AppBlockingAccessibilityService : AccessibilityService() {
     @Volatile private var blockedPackages: Set<String> = emptySet()
     @Volatile private var blocklistLoaded = false
     private val lastBlockedAt = mutableMapOf<String, Long>()
+    private val shortFormChecksInFlight = mutableSetOf<String>()
     private var overlayView: View? = null
     private var windowManager: WindowManager? = null
     private var defaultLauncherPackage: String? = null
@@ -147,9 +149,14 @@ class AppBlockingAccessibilityService : AccessibilityService() {
 
 
     /**
-     * Detects a short-form feed from the active accessibility hierarchy.
-     * This deliberately checks the active feed UI, not just the host app package,
-     * so ordinary Instagram/Facebook/YouTube screens remain usable.
+     * Detects the vertical short-video action rail rather than relying on the
+     * persistent "Reels"/"Shorts" navigation label. A candidate must expose the
+     * feed marker and at least two vertically separated action controls on the
+     * right side of the display (the layout shared by the short-video viewers).
+     *
+     * This is intentionally conservative: accessibility trees differ between
+     * app versions, so an uncertain screen is left usable instead of blocking
+     * an ordinary app screen.
      */
     private fun evaluateShortFormBlocking(packageName: String): Boolean {
         val platform = when (packageName) {
@@ -157,45 +164,132 @@ class AppBlockingAccessibilityService : AccessibilityService() {
             "com.google.android.youtube" -> "shorts"
             else -> return false
         }
+
         val root = runCatching { rootInActiveWindow }.getOrNull() ?: return false
-        val visibleLabels = mutableListOf<String>()
+        val metrics = resources.displayMetrics
+        val screenWidth = metrics.widthPixels
+        val screenHeight = metrics.heightPixels
+        if (screenWidth <= 0 || screenHeight <= 0) {
+            root.recycle()
+            return false
+        }
+
+        var markerFound = false
+        val actionControls = mutableListOf<Pair<String, Rect>>()
+        var visitedNodes = 0
+
+        fun normalized(value: CharSequence?): String =
+            value?.toString()?.lowercase()?.replace(Regex("\\s+"), " ")?.trim().orEmpty()
+
         fun collect(node: android.view.accessibility.AccessibilityNodeInfo, depth: Int) {
-            if (depth > 18 || visibleLabels.size > 350) return
-            node.text?.toString()?.let(visibleLabels::add)
-            node.contentDescription?.toString()?.let(visibleLabels::add)
+            if (depth > 22 || visitedNodes >= 500) return
+            visitedNodes++
+
+            val text = normalized(node.text)
+            val description = normalized(node.contentDescription)
+            val resourceId = normalized(node.viewIdResourceName)
+            val searchable = listOf(text, description, resourceId).filter { it.isNotBlank() }
+
+            if (searchable.any { value ->
+                    if (platform == "reels") {
+                        value == "reels" || value == "reel" ||
+                            value.contains("/reels") || value.contains(":id/reels")
+                    } else {
+                        value == "shorts" || value == "short" ||
+                            value.contains("/shorts") || value.contains(":id/shorts")
+                    }
+                }
+            ) {
+                markerFound = true
+            }
+
+            val action = when {
+                searchable.any { Regex("\\blike(?:d)?\\b").containsMatchIn(it) } -> "like"
+                searchable.any { Regex("\\bcomments?\\b").containsMatchIn(it) } -> "comment"
+                searchable.any { Regex("\\bshare\\b").containsMatchIn(it) } -> "share"
+                searchable.any { Regex("\\b(dislike|not interested)\\b").containsMatchIn(it) } -> "dislike"
+                searchable.any { Regex("\\b(audio|original audio|sound)\\b").containsMatchIn(it) } -> "audio"
+                searchable.any { Regex("\\b(remix|subscribe|save)\\b").containsMatchIn(it) } -> "other"
+                else -> null
+            }
+
+            if (action != null && (node.isClickable || description.isNotBlank())) {
+                val bounds = Rect()
+                node.getBoundsInScreen(bounds)
+                val centerX = bounds.centerX()
+                val centerY = bounds.centerY()
+                // The short-video interaction rail is positioned on the right.
+                if (!bounds.isEmpty && centerX >= screenWidth * 0.62f &&
+                    centerY in (screenHeight * 0.12f)..(screenHeight * 0.92f)
+                ) {
+                    actionControls.add(action to bounds)
+                }
+            }
+
             for (index in 0 until node.childCount) {
+                if (visitedNodes >= 500) break
                 val child = node.getChild(index) ?: continue
-                collect(child, depth + 1)
-                child.recycle()
+                try {
+                    collect(child, depth + 1)
+                } finally {
+                    child.recycle()
+                }
             }
         }
+
         try {
             collect(root, 0)
         } finally {
             root.recycle()
         }
-        val labels = visibleLabels.joinToString(" ").lowercase()
-        val feedDetected = if (platform == "reels") {
-            labels.contains("reels") || labels.contains("reel")
-        } else {
-            labels.contains("shorts") || labels.contains("short")
+
+        if (!markerFound) return false
+
+        // Require two different action types at clearly separated vertical
+        // positions. A single navigation tab or isolated button cannot qualify.
+        val distinctActions = actionControls.distinctBy { it.first }
+        val hasVerticalRail = distinctActions.size >= 2 && distinctActions.any { first ->
+            distinctActions.any { second ->
+                first.first != second.first &&
+                    kotlin.math.abs(first.second.centerY() - second.second.centerY()) >= screenHeight * 0.07f
+            }
         }
-        if (!feedDetected) return false
+        if (!hasVerticalRail) return false
 
+        if (!shortFormChecksInFlight.add(platform)) return false
         serviceScope.launch {
-            val enabled = runCatching {
-                if (platform == "reels") getReelsBlockingSettings().isEnabled
-                else getShortsBlockingSettings().isEnabled
-            }.getOrDefault(false)
-            if (!enabled) return@launch
+            try {
+                val enabled = runCatching {
+                    if (platform == "reels") {
+                        getReelsBlockingSettings().let { settings ->
+                            settings.isEnabled && settings.protectedPlatforms.any {
+                                it.packageName == packageName
+                            }
+                        }
+                    } else {
+                        getShortsBlockingSettings().isEnabled
+                    }
+                }.getOrDefault(false)
 
-            val now = SystemClock.elapsedRealtime()
-            val cooldownKey = "shortform:$platform:$packageName"
-            val previous = lastBlockedAt[cooldownKey]
-            if (previous != null && now - previous < BLOCK_COOLDOWN_MS) return@launch
-            lastBlockedAt[cooldownKey] = now
-            AppBlockingDiagnostics.record("Short-form feed blocked; type=$platform; package=$packageName")
-            performGlobalAction(GLOBAL_ACTION_HOME)
+                if (!enabled) return@launch
+
+                val now = SystemClock.elapsedRealtime()
+                val cooldownKey = "shortform:$platform:$packageName"
+                val previous = lastBlockedAt[cooldownKey]
+                if (previous != null && now - previous < BLOCK_COOLDOWN_MS) return@launch
+
+                lastBlockedAt[cooldownKey] = now
+                lastBlockedAt.entries.removeAll { now - it.value > COOLDOWN_RETENTION_MS }
+                AppBlockingDiagnostics.record(
+                    "Short-form feed blocked; type=$platform; package=$packageName; evidence=marker+right-side-action-rail"
+                )
+                val result = runCatching { performGlobalAction(GLOBAL_ACTION_HOME) }
+                AppBlockingDiagnostics.record(
+                    "Short-form block action; type=$platform; package=$packageName; success=${result.getOrNull() == true}; error=${result.exceptionOrNull()?.message}"
+                )
+            } finally {
+                shortFormChecksInFlight.remove(platform)
+            }
         }
         return false
     }
