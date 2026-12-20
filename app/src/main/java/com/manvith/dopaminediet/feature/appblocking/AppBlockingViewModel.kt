@@ -3,8 +3,10 @@ package com.manvith.dopaminediet.feature.appblocking
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.manvith.dopaminediet.domain.appblocking.usecase.GetInstalledAppsUseCase
+import com.manvith.dopaminediet.domain.appblocking.usecase.GetKeepBlockingSetupCompletedUseCase
 import com.manvith.dopaminediet.domain.appblocking.usecase.ObserveBlockedAppsUseCase
 import com.manvith.dopaminediet.domain.appblocking.usecase.SetAppBlockedUseCase
+import com.manvith.dopaminediet.domain.appblocking.usecase.SetKeepBlockingSetupCompletedUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,7 +19,9 @@ import kotlinx.coroutines.launch
 class AppBlockingViewModel @Inject constructor(
     private val getInstalledApps: GetInstalledAppsUseCase,
     private val observeBlockedApps: ObserveBlockedAppsUseCase,
-    private val setAppBlocked: SetAppBlockedUseCase
+    private val setAppBlocked: SetAppBlockedUseCase,
+    private val getKeepBlockingSetupCompleted: GetKeepBlockingSetupCompletedUseCase,
+    private val setKeepBlockingSetupCompleted: SetKeepBlockingSetupCompletedUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AppBlockingUiState())
@@ -26,6 +30,7 @@ class AppBlockingViewModel @Inject constructor(
     init {
         refreshInstalledApps()
         observeSelections()
+        loadKeepBlockingSetupStatus()
     }
 
     private fun observeSelections() {
@@ -33,6 +38,27 @@ class AppBlockingViewModel @Inject constructor(
             observeBlockedApps().collect { packages ->
                 _uiState.update { it.copy(blockedPackageNames = packages) }
             }
+        }
+    }
+
+    private fun loadKeepBlockingSetupStatus() {
+        viewModelScope.launch {
+            runCatching { getKeepBlockingSetupCompleted() }
+                .onSuccess { completed ->
+                    _uiState.update { it.copy(keepBlockingSetupCompleted = completed) }
+                }
+        }
+    }
+
+    fun completeKeepBlockingSetup() {
+        viewModelScope.launch {
+            runCatching { setKeepBlockingSetupCompleted(true) }
+                .onSuccess { _uiState.update { it.copy(keepBlockingSetupCompleted = true) } }
+                .onFailure { error ->
+                    _uiState.update {
+                        it.copy(errorMessage = error.message ?: "Unable to save setup status.")
+                    }
+                }
         }
     }
 
