@@ -13,6 +13,7 @@ object PreferencesKeys {
     val BLOCKED_WEBSITE_DOMAINS = stringSetPreferencesKey("blocked_website_domains")
     val KEEP_APP_BLOCKING_ACTIVE_SETUP_COMPLETED = booleanPreferencesKey("keep_app_blocking_active_setup_completed")
     val WEBSITE_PROTECTION_ACTIVE = booleanPreferencesKey("website_protection_active")
+    val APP_LIMITS = stringSetPreferencesKey("app_limits")
 
     fun reelCount(date: String, platform: ReelPlatform) =
         intPreferencesKey("$date:${platform.name}")
