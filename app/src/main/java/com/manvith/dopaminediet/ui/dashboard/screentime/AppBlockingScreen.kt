@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,6 +27,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -39,12 +44,15 @@ import androidx.compose.runtime.getValue
 import com.manvith.dopaminediet.domain.appblocking.model.InstalledApp
 import com.manvith.dopaminediet.feature.appblocking.AppBlockingViewModel
 import com.manvith.dopaminediet.platform.appblocking.AppBlockingAccessibilityService
+import com.manvith.dopaminediet.platform.appblocking.AppBlockingDiagnostics
 
 @Composable
 fun AppBlockingScreen(
     viewModel: AppBlockingViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val diagnosticEntries by AppBlockingDiagnostics.entries.collectAsStateWithLifecycle()
+    var showDiagnostics by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
@@ -129,7 +137,44 @@ fun AppBlockingScreen(
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(4.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text("Debug diagnostics", style = MaterialTheme.typography.labelLarge)
+            TextButton(onClick = { showDiagnostics = !showDiagnostics }) {
+                Text(if (showDiagnostics) "Hide logs" else "Show logs")
+            }
+        }
+        if (showDiagnostics) {
+            Surface(
+                modifier = Modifier.fillMaxWidth().height(150.dp),
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    if (diagnosticEntries.isEmpty()) {
+                        Text(
+                            "No app-blocking events recorded yet.",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    } else {
+                        diagnosticEntries.asReversed().forEach { entry ->
+                            Text(entry, style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+        }
 
         when {
             state.isLoading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
