@@ -32,7 +32,7 @@ class ReelsCounterRepositoryImpl @Inject constructor(
         )
 
     override fun observeTodayCount(): Flow<ReelCountSummary> =
-        preferences.dataStore.data.map { it.toSummary(todayKey()) }
+        preferences.reelsCounter.data.map { it.toSummary(todayKey()) }
 
     override suspend fun getTodayCount(): ReelCountSummary {
         val date = todayKey()
