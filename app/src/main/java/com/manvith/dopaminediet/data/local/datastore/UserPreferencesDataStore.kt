@@ -8,18 +8,25 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * Application-wide Preferences DataStore.
- *
- * Feature repositories share this instance so preferences are stored in one
- * consistent file and are not backed by competing DataStore delegates.
+/*
+ * Keep the existing on-disk names. This avoids silently losing preferences
+ * already written by earlier versions of the app while giving repositories
+ * one injectable access point.
  */
-val Context.userPreferencesDataStore: DataStore<Preferences> by
-    preferencesDataStore(name = "dopamine_diet_preferences")
+private val Context.appBlockingPreferences by
+    preferencesDataStore(name = "app_blocking_preferences")
+
+private val Context.websiteBlockingPreferences by
+    preferencesDataStore(name = "website_blocking_preferences")
+
+private val Context.reelsCounterPreferences by
+    preferencesDataStore(name = "reels_counter")
 
 @Singleton
 class UserPreferencesDataStore @Inject constructor(
     @ApplicationContext context: Context
 ) {
-    val dataStore: DataStore<Preferences> = context.userPreferencesDataStore
+    val appBlocking: DataStore<Preferences> = context.appBlockingPreferences
+    val websiteBlocking: DataStore<Preferences> = context.websiteBlockingPreferences
+    val reelsCounter: DataStore<Preferences> = context.reelsCounterPreferences
 }
