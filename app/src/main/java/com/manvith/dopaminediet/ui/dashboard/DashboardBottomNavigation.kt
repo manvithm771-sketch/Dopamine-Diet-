@@ -7,7 +7,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.font.FontWeight
-import com.manvith.dopaminediet.core.navigation.Screen
+import com.manvith.dopaminediet.ui.navigation.Screen
 
 /**
  * Bottom navigation for the currently implemented dashboard destinations.
