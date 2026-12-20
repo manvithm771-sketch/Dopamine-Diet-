@@ -20,7 +20,7 @@ class AppBlockingRepositoryImpl @Inject constructor(
         }
 
     override suspend fun setAppBlocked(packageName: String, isBlocked: Boolean) {
-        preferences.dataStore.edit { values ->
+        preferences.appBlocking.edit { values ->
             val updated = (values[PreferencesKeys.BLOCKED_PACKAGE_NAMES] ?: emptySet())
                 .toMutableSet()
             if (isBlocked) updated.add(packageName) else updated.remove(packageName)
