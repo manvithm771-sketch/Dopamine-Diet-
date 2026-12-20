@@ -9,9 +9,8 @@ import android.os.Build
 import android.os.ParcelFileDescriptor
 import androidx.core.app.NotificationCompat
 import androidx.datastore.preferences.core.edit
-import com.manvith.dopaminediet.data.websiteblocking.blockedWebsiteDomainsKey
-import com.manvith.dopaminediet.data.websiteblocking.websiteBlockingDataStore
-import com.manvith.dopaminediet.data.websiteblocking.websiteProtectionActiveKey
+import com.manvith.dopaminediet.data.local.datastore.PreferencesKeys
+import com.manvith.dopaminediet.data.local.datastore.userPreferencesDataStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import java.io.FileInputStream
@@ -77,7 +76,7 @@ class WebsiteBlockingVpnService : VpnService() {
                 val dns = extractDnsPayload(packet) ?: continue
                 val domain = readQuestionDomain(dns) ?: continue
                 val blocked = runBlocking {
-                    val domains = websiteBlockingDataStore.data.first()[blockedWebsiteDomainsKey] ?: emptySet()
+                    val domains = userPreferencesDataStore.data.first()[PreferencesKeys.BLOCKED_WEBSITE_DOMAINS] ?: emptySet()
                     domains.any { domain == it || domain.endsWith(".$it", ignoreCase = true) }
                 }
                 val response = if (blocked) makeNxDomainResponse(dns) else forwardDns(dns) ?: continue
@@ -185,7 +184,7 @@ class WebsiteBlockingVpnService : VpnService() {
     }
 
     private fun setProtectionActive(active: Boolean) {
-        runBlocking { websiteBlockingDataStore.edit { it[websiteProtectionActiveKey] = active } }
+        runBlocking { userPreferencesDataStore.edit { it[PreferencesKeys.WEBSITE_PROTECTION_ACTIVE] = active } }
     }
 
     private fun buildNotification(): Notification {
