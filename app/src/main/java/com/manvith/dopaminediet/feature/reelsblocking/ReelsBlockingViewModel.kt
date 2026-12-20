@@ -8,6 +8,7 @@ import com.manvith.dopaminediet.domain.reelscounter.model.ReelPlatform
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -16,16 +17,26 @@ class ReelsBlockingViewModel @Inject constructor(
     observeSettings: ObserveReelsBlockingSettingsUseCase,
     private val updateSettings: UpdateReelsBlockingSettingsUseCase
 ) : ViewModel() {
-    val uiState = observeSettings().stateIn(
-        viewModelScope, SharingStarted.WhileSubscribed(5_000), ReelsBlockingUiState(isLoading = true)
-    )
+    val uiState = observeSettings()
+        .map { settings -> ReelsBlockingUiState(settings = settings, isLoading = false) }
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5_000),
+            ReelsBlockingUiState(isLoading = true)
+        )
 
     fun setEnabled(enabled: Boolean) {
         viewModelScope.launch {
-            updateSettings(uiState.value.settings.copy(
-                isEnabled = enabled,
-                protectedPlatforms = if (enabled) setOf(ReelPlatform.INSTAGRAM, ReelPlatform.FACEBOOK) else emptySet()
-            ))
+            updateSettings(
+                uiState.value.settings.copy(
+                    isEnabled = enabled,
+                    protectedPlatforms = if (enabled) {
+                        setOf(ReelPlatform.INSTAGRAM, ReelPlatform.FACEBOOK)
+                    } else {
+                        emptySet()
+                    }
+                )
+            )
         }
     }
 }
