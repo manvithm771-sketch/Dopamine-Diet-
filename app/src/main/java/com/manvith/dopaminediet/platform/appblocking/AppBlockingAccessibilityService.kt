@@ -197,7 +197,7 @@ class AppBlockingAccessibilityService : AccessibilityService() {
             AppBlockingDiagnostics.record("Short-form feed blocked; type=$platform; package=$packageName")
             performGlobalAction(GLOBAL_ACTION_HOME)
         }
-        return true
+        return false
     }
 
     private fun evaluateForegroundPackage(packageName: String, blocked: Set<String>) {
