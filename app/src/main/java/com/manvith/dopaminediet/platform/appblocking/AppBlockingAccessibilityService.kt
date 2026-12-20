@@ -16,6 +16,8 @@ import android.widget.TextView
 import com.manvith.dopaminediet.domain.appblocking.usecase.GetBlockedAppsUseCase
 import com.manvith.dopaminediet.domain.appblocking.usecase.ObserveBlockedAppsUseCase
 import com.manvith.dopaminediet.domain.applimits.usecase.GetAppLimitsUseCase
+import com.manvith.dopaminediet.domain.reelsblocking.usecase.GetReelsBlockingSettingsUseCase
+import com.manvith.dopaminediet.domain.shortsblocking.usecase.GetShortsBlockingSettingsUseCase
 import com.manvith.dopaminediet.platform.screentime.ScreenTimeDataSource
 import java.util.Calendar
 import dagger.hilt.android.AndroidEntryPoint
@@ -32,6 +34,8 @@ class AppBlockingAccessibilityService : AccessibilityService() {
     @Inject lateinit var observeBlockedApps: ObserveBlockedAppsUseCase
     @Inject lateinit var getBlockedApps: GetBlockedAppsUseCase
     @Inject lateinit var getAppLimits: GetAppLimitsUseCase
+    @Inject lateinit var getReelsBlockingSettings: GetReelsBlockingSettingsUseCase
+    @Inject lateinit var getShortsBlockingSettings: GetShortsBlockingSettingsUseCase
     @Inject lateinit var screenTimeDataSource: ScreenTimeDataSource
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -93,7 +97,9 @@ class AppBlockingAccessibilityService : AccessibilityService() {
         )
 
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
-            event.eventType != AccessibilityEvent.TYPE_WINDOWS_CHANGED
+            event.eventType != AccessibilityEvent.TYPE_WINDOWS_CHANGED &&
+            event.eventType != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED &&
+            event.eventType != AccessibilityEvent.TYPE_VIEW_SCROLLED
         ) {
             AppBlockingDiagnostics.record(
                 "Decision=ignored; reason=unsupported event type ${event.eventType}"
@@ -107,6 +113,8 @@ class AppBlockingAccessibilityService : AccessibilityService() {
             )
             return
         }
+
+        if (evaluateShortFormBlocking(packageName)) return
 
         val ignoredReason = ignoredPackageReason(packageName)
         if (ignoredReason != null) {
@@ -135,6 +143,61 @@ class AppBlockingAccessibilityService : AccessibilityService() {
         } else {
             evaluateForegroundPackage(packageName, blockedPackages)
         }
+    }
+
+
+    /**
+     * Detects a short-form feed from the active accessibility hierarchy.
+     * This deliberately checks the active feed UI, not just the host app package,
+     * so ordinary Instagram/Facebook/YouTube screens remain usable.
+     */
+    private fun evaluateShortFormBlocking(packageName: String): Boolean {
+        val platform = when (packageName) {
+            "com.instagram.android", "com.facebook.katana" -> "reels"
+            "com.google.android.youtube" -> "shorts"
+            else -> return false
+        }
+        val root = runCatching { rootInActiveWindow }.getOrNull() ?: return false
+        val visibleLabels = mutableListOf<String>()
+        fun collect(node: android.view.accessibility.AccessibilityNodeInfo, depth: Int) {
+            if (depth > 18 || visibleLabels.size > 350) return
+            node.text?.toString()?.let(visibleLabels::add)
+            node.contentDescription?.toString()?.let(visibleLabels::add)
+            for (index in 0 until node.childCount) {
+                val child = node.getChild(index) ?: continue
+                collect(child, depth + 1)
+                child.recycle()
+            }
+        }
+        try {
+            collect(root, 0)
+        } finally {
+            root.recycle()
+        }
+        val labels = visibleLabels.joinToString(" ").lowercase()
+        val feedDetected = if (platform == "reels") {
+            labels.contains("reels") || labels.contains("reel")
+        } else {
+            labels.contains("shorts") || labels.contains("short")
+        }
+        if (!feedDetected) return false
+
+        serviceScope.launch {
+            val enabled = runCatching {
+                if (platform == "reels") getReelsBlockingSettings().isEnabled
+                else getShortsBlockingSettings().isEnabled
+            }.getOrDefault(false)
+            if (!enabled) return@launch
+
+            val now = SystemClock.elapsedRealtime()
+            val cooldownKey = "shortform:$platform:$packageName"
+            val previous = lastBlockedAt[cooldownKey]
+            if (previous != null && now - previous < BLOCK_COOLDOWN_MS) return@launch
+            lastBlockedAt[cooldownKey] = now
+            AppBlockingDiagnostics.record("Short-form feed blocked; type=$platform; package=$packageName")
+            performGlobalAction(GLOBAL_ACTION_HOME)
+        }
+        return true
     }
 
     private fun evaluateForegroundPackage(packageName: String, blocked: Set<String>) {
