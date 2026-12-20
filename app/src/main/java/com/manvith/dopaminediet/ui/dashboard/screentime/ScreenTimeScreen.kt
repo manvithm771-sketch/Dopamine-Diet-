@@ -105,15 +105,17 @@ fun ScreenTimeScreen(
                 }
             }
 
-            !state.hasUsageAccess -> item {
-                DarkPanel {
-                    Text("Usage access required", color = ScreenText, fontWeight = FontWeight.SemiBold)
-                    Text(
-                        "Allow Dopamine Diet to access usage data in Android Settings to display your real screen time and app activity.",
-                        color = ScreenMuted
-                    )
-                    Button(onClick = viewModel::openUsageAccessSettings) {
-                        Text("Grant usage access")
+            !state.hasUsageAccess -> {
+                item {
+                    DarkPanel {
+                        Text("Usage access required", color = ScreenText, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "Allow Dopamine Diet to access usage data in Android Settings to display your real screen time and app activity.",
+                            color = ScreenMuted
+                        )
+                        Button(onClick = viewModel::openUsageAccessSettings) {
+                            Text("Grant usage access")
+                        }
                     }
                 }
                 item {
