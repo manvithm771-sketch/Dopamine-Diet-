@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.manvith.dopaminediet.domain.reelscounter.usecase.GetReelsCountUseCase
 import com.manvith.dopaminediet.domain.reelscounter.usecase.ObserveReelsCountUseCase
 import com.manvith.dopaminediet.domain.reelscounter.usecase.ResetReelsCountUseCase
+import com.manvith.dopaminediet.domain.reelscounter.usecase.ObserveWeeklyReelsCountUseCase
 import com.manvith.dopaminediet.platform.reelscounter.ReelsDetectionAccessibilityService
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -25,13 +26,25 @@ class ReelsCounterViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val getReelsCount: GetReelsCountUseCase,
     private val observeReelsCount: ObserveReelsCountUseCase,
-    private val resetReelsCount: ResetReelsCountUseCase
+    private val resetReelsCount: ResetReelsCountUseCase,
+    private val observeWeeklyReelsCount: ObserveWeeklyReelsCountUseCase
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(ReelsCounterUiState())
     val uiState: StateFlow<ReelsCounterUiState> = _uiState.asStateFlow()
 
     init {
         refreshPermissionStatus()
+        viewModelScope.launch {
+            observeWeeklyReelsCount()
+                .catch { error ->
+                    _uiState.value = _uiState.value.copy(
+                        errorMessage = error.message ?: "Unable to load weekly history."
+                    )
+                }
+                .collect { history ->
+                    _uiState.value = _uiState.value.copy(weeklyHistory = history)
+                }
+        }
         viewModelScope.launch {
             observeReelsCount()
                 .onEach { summary ->
