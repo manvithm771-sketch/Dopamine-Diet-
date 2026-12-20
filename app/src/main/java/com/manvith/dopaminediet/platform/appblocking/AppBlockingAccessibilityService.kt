@@ -4,11 +4,11 @@ import android.accessibilityservice.AccessibilityService
 import android.content.Intent
 import android.graphics.PixelFormat
 import android.os.SystemClock
-import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
+import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -35,55 +35,95 @@ class AppBlockingAccessibilityService : AccessibilityService() {
     private var overlayView: View? = null
     private var windowManager: WindowManager? = null
     private var defaultLauncherPackage: String? = null
+    private var inputMethodPackages: Set<String> = emptySet()
 
     override fun onServiceConnected() {
         super.onServiceConnected()
         defaultLauncherPackage = runCatching {
             val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-            packageManager.resolveActivity(home, 0)?.activityInfo?.packageName
+            packageManager.resolveActivity(home, PackageManager.MATCH_DEFAULT_ONLY)
+                ?.activityInfo?.packageName
         }.getOrNull()
+        inputMethodPackages = runCatching {
+            (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager)
+                .enabledInputMethodList.map { it.packageName }.toSet()
+        }.getOrDefault(emptySet())
 
+        AppBlockingDiagnostics.record("Service connected; loading saved blocklist")
         serviceScope.launch {
+            // Read the persisted snapshot before subscribing to live updates.
             runCatching { getBlockedApps() }
-                .onSuccess {
-                    blockedPackages = it
+                .onSuccess { packages ->
+                    blockedPackages = packages
                     blocklistLoaded = true
-                    log("Service connected; initial blocklist loaded (" + it.size + " apps)")
+                    AppBlockingDiagnostics.record("Blocklist loaded; size=${packages.size}")
                 }
-                .onFailure { log("Initial blocklist read failed: " + it.message) }
+                .onFailure { error ->
+                    AppBlockingDiagnostics.record("Blocklist initial read failed: ${error.message}")
+                }
 
-            observeBlockedApps().collect {
-                blockedPackages = it
+            // DataStore Flow immediately emits its current value and then live changes.
+            observeBlockedApps().collect { packages ->
+                blockedPackages = packages
                 blocklistLoaded = true
-                log("Blocklist updated (" + it.size + " apps)")
+                AppBlockingDiagnostics.record("Blocklist flow updated; size=${packages.size}")
             }
         }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (event == null) return
-        val packageName = event.packageName?.toString() ?: run {
-            log("Ignored event type=" + event.eventType + ": package unavailable")
+        if (event == null) {
+            AppBlockingDiagnostics.record("Event ignored; reason=null event")
             return
         }
-        log("Event type=" + event.eventType + ", package=" + packageName)
 
-        if (isIgnoredPackage(packageName)) {
-            log("Ignored package=" + packageName)
-            return
-        }
+        val eventPackage = event.packageName?.toString()
+        val rootPackage = if (eventPackage == null) {
+            runCatching { rootInActiveWindow?.packageName?.toString() }.getOrNull()
+        } else null
+        val packageName = eventPackage ?: rootPackage
+        AppBlockingDiagnostics.record(
+            "Event type=${event.eventType}; package=${packageName ?: "unknown"}"
+        )
+
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
             event.eventType != AccessibilityEvent.TYPE_WINDOWS_CHANGED
-        ) return
+        ) {
+            AppBlockingDiagnostics.record(
+                "Decision=ignored; reason=unsupported event type ${event.eventType}"
+            )
+            return
+        }
+
+        if (packageName == null) {
+            AppBlockingDiagnostics.record(
+                "Decision=ignored; reason=package unavailable for window event"
+            )
+            return
+        }
+
+        val ignoredReason = ignoredPackageReason(packageName)
+        if (ignoredReason != null) {
+            AppBlockingDiagnostics.record(
+                "Decision=ignored; package=$packageName; reason=$ignoredReason"
+            )
+            return
+        }
 
         if (!blocklistLoaded) {
+            AppBlockingDiagnostics.record(
+                "Blocklist not ready; reading repository directly for package=$packageName"
+            )
             serviceScope.launch {
-                val latest = runCatching { getBlockedApps() }.getOrElse {
-                    log("Fallback blocklist read failed: " + it.message)
-                    emptySet()
+                val latest = runCatching { getBlockedApps() }.getOrElse { error ->
+                    AppBlockingDiagnostics.record(
+                        "Decision=not blocked; package=$packageName; reason=repository read failed: ${error.message}"
+                    )
+                    return@launch
                 }
                 blockedPackages = latest
                 blocklistLoaded = true
+                AppBlockingDiagnostics.record("Fallback blocklist loaded; size=${latest.size}")
                 evaluateForegroundPackage(packageName, latest)
             }
         } else {
@@ -93,9 +133,17 @@ class AppBlockingAccessibilityService : AccessibilityService() {
 
     private fun evaluateForegroundPackage(packageName: String, blocked: Set<String>) {
         if (packageName !in blocked) {
+            AppBlockingDiagnostics.record(
+                "Decision=not blocked; package=$packageName; reason=not present in blocklist"
+            )
             if (overlayView != null) {
-                removeBlockingOverlay()
-                log("Overlay dismissed; foreground package=" + packageName + " is not blocked")
+                val dismissed = runCatching {
+                    removeBlockingOverlay()
+                    true
+                }.getOrDefault(false)
+                AppBlockingDiagnostics.record(
+                    "Overlay dismiss; package=$packageName; success=$dismissed"
+                )
             }
             return
         }
@@ -103,49 +151,72 @@ class AppBlockingAccessibilityService : AccessibilityService() {
         val now = SystemClock.elapsedRealtime()
         val previous = lastBlockedAt[packageName]
         if (previous != null && now - previous < BLOCK_COOLDOWN_MS) {
-            log("Ignored repeat block for " + packageName + ": cooldown active")
+            AppBlockingDiagnostics.record(
+                "Decision=ignored; package=$packageName; reason=per-package cooldown active"
+            )
             return
         }
         lastBlockedAt[packageName] = now
         lastBlockedAt.entries.removeAll { now - it.value > COOLDOWN_RETENTION_MS }
-        log("BLOCKED package=" + packageName)
+        AppBlockingDiagnostics.record(
+            "Decision=blocked; package=$packageName; reason=package is in blocklist"
+        )
 
-        val homeSuccess = runCatching { performGlobalAction(GLOBAL_ACTION_HOME) }.getOrDefault(false)
-        log("Home action success=" + homeSuccess)
+        AppBlockingDiagnostics.record("Action attempt=home; package=$packageName")
+        val homeResult = runCatching { performGlobalAction(GLOBAL_ACTION_HOME) }
+        AppBlockingDiagnostics.record(
+            "Action result=home; package=$packageName; success=${homeResult.getOrNull() == true}; error=${homeResult.exceptionOrNull()?.message}"
+        )
 
-        val overlaySuccess = runCatching {
+        AppBlockingDiagnostics.record("Action attempt=overlay; package=$packageName")
+        val overlayResult = runCatching {
             showBlockingOverlay(packageName)
             overlayView != null
-        }.getOrDefault(false)
-        log("Overlay action success=" + overlaySuccess)
+        }
+        AppBlockingDiagnostics.record(
+            "Action result=overlay; package=$packageName; success=${overlayResult.getOrNull() == true}; error=${overlayResult.exceptionOrNull()?.message}"
+        )
 
-        val activitySuccess = runCatching {
+        AppBlockingDiagnostics.record("Action attempt=activity; package=$packageName")
+        val activityResult = runCatching {
             startActivity(
                 Intent(this, BlockedAppActivity::class.java)
                     .putExtra(BlockedAppActivity.EXTRA_PACKAGE_NAME, packageName)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                    .addFlags(
+                        Intent.FLAG_ACTIVITY_NEW_TASK or
+                            Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                            Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    )
             )
             true
-        }.getOrDefault(false)
-        log("Activity fallback success=" + activitySuccess)
+        }
+        AppBlockingDiagnostics.record(
+            "Action result=activity; package=$packageName; success=${activityResult.getOrNull() == true}; error=${activityResult.exceptionOrNull()?.message}"
+        )
     }
 
-    private fun isIgnoredPackage(packageName: String): Boolean {
-        if (packageName == applicationContext.packageName) return true
-        if (packageName == "com.android.systemui" || packageName == defaultLauncherPackage) return true
+    private fun ignoredPackageReason(packageName: String): String? {
+        if (packageName == applicationContext.packageName) return "own app"
+        if (packageName == "com.android.systemui") return "Android System UI"
+        if (packageName == defaultLauncherPackage) return "default launcher"
+        if (packageName in inputMethodPackages) return "enabled input method"
         if (packageName.contains("inputmethod", ignoreCase = true) ||
-            packageName.contains("keyboard", ignoreCase = true)
-        ) return true
-        return packageName.startsWith("com.google.android.inputmethod") ||
+            packageName.contains("keyboard", ignoreCase = true) ||
+            packageName.startsWith("com.google.android.inputmethod") ||
             packageName.startsWith("com.samsung.android.honeyboard") ||
             packageName.startsWith("com.swiftkey")
+        ) return "keyboard/input method"
+        return null
     }
 
     private fun showBlockingOverlay(packageName: String) {
         if (overlayView != null) return
         val appName = runCatching {
-            packageManager.getApplicationLabel(packageManager.getApplicationInfo(packageName, 0)).toString()
+            packageManager.getApplicationLabel(
+                packageManager.getApplicationInfo(packageName, 0)
+            ).toString()
         }.getOrDefault("This app")
+
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -172,11 +243,12 @@ class AppBlockingAccessibilityService : AccessibilityService() {
                 }
             })
         }
+
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
         ).apply { gravity = Gravity.CENTER }
         val manager = getSystemService(WINDOW_SERVICE) as WindowManager
@@ -191,8 +263,6 @@ class AppBlockingAccessibilityService : AccessibilityService() {
         overlayView = null
     }
 
-    private fun log(message: String) = Log.d(TAG, message)
-
     override fun onInterrupt() = Unit
 
     override fun onDestroy() {
@@ -202,7 +272,6 @@ class AppBlockingAccessibilityService : AccessibilityService() {
     }
 
     companion object {
-        private const val TAG = "AppBlock"
         private const val BLOCK_COOLDOWN_MS = 1_500L
         private const val COOLDOWN_RETENTION_MS = 60_000L
     }
