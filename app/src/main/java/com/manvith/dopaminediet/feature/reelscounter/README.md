@@ -10,7 +10,7 @@ The Reels Counter feature provides a local, per-platform estimate of short-form-
 - `data/reelscounter/`: Preferences DataStore implementation for daily counts.
 - `platform/reelscounter/`: Android AccessibilityService event integration.
 
-The platform service only handles `TYPE_VIEW_SCROLLED` events from the three allowlisted package names. It applies independent per-platform throttling and duplicate-event suppression before recording an interaction asynchronously. It does not request access to the accessibility node tree or read/store visible text, labels, or video content.
+The platform service only handles `TYPE_VIEW_SCROLLED` events from the three allowlisted package names. A dedicated, unit-tested throttler applies independent per-platform throttling and duplicate-event suppression before recording an interaction asynchronously. Counts are written to Preferences DataStore and exposed as live today and rolling seven-day summaries. It does not request access to the accessibility node tree or read/store visible text, labels, or video content.
 
 ## Accuracy boundary
 
@@ -18,7 +18,7 @@ An Android scroll event cannot establish that a Reel or Short was actually displ
 
 A genuinely accurate video counter requires app-specific, version-tested signals that reliably distinguish the short-video player from other screens. Those signals are not yet implemented or validated. Do not present the current estimate as an exact Reel/Short count.
 
-## Validation required
+## Automated coverage\n\n`ScrollEventThrottlerTest` covers first events, independent platform throttling, duplicate callbacks, minimum interval handling, and reset behaviour. The Android CI workflow runs unit tests before building the debug APK.\n\n## Validation required
 
 Before claiming production readiness, test on physical devices and supported app versions:
 
