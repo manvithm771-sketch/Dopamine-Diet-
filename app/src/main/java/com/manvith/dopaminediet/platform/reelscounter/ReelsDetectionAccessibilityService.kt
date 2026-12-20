@@ -27,31 +27,21 @@ class ReelsDetectionAccessibilityService : AccessibilityService() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    // Keep independent throttling state for each supported app. A single global
-    // throttle incorrectly couples Instagram, YouTube and Facebook activity.
-    private val lastRecordedAtByPlatform = mutableMapOf<ReelPlatform, Long>()
-    private val lastEventTimeByPlatform = mutableMapOf<ReelPlatform, Long>()
+    private val eventThrottler = ScrollEventThrottler(MIN_RECORD_INTERVAL_MS)
+
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        eventThrottler.reset()
+    }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event?.eventType != AccessibilityEvent.TYPE_VIEW_SCROLLED) return
 
         val packageName = event.packageName?.toString() ?: return
         val platform = ReelPlatform.fromPackageName(packageName) ?: return
-
-        val eventTime = event.eventTime
-        val previousEventTime = lastEventTimeByPlatform[platform]
-        // Android can dispatch the same event more than once. Drop exact repeats.
-        if (previousEventTime == eventTime) return
-
         val now = SystemClock.elapsedRealtime()
-        val previousRecordedAt = lastRecordedAtByPlatform[platform] ?: 0L
-        if (now - previousRecordedAt < MIN_RECORD_INTERVAL_MS) {
-            lastEventTimeByPlatform[platform] = eventTime
-            return
-        }
 
-        lastEventTimeByPlatform[platform] = eventTime
-        lastRecordedAtByPlatform[platform] = now
+        if (!eventThrottler.shouldRecord(platform, event.eventTime, now)) return
 
         serviceScope.launch {
             runCatching { repository.recordInteraction(platform) }
@@ -61,15 +51,13 @@ class ReelsDetectionAccessibilityService : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     override fun onDestroy() {
+        eventThrottler.reset()
         serviceScope.cancel()
-        lastRecordedAtByPlatform.clear()
-        lastEventTimeByPlatform.clear()
         super.onDestroy()
     }
 
     private companion object {
-        // Limits duplicate accessibility callbacks while allowing normal feed use
-        // to register more than one interaction during a longer session.
+        // Per-app throttling reduces duplicate callbacks without coupling apps.
         const val MIN_RECORD_INTERVAL_MS = 900L
     }
 }
