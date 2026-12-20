@@ -2,15 +2,15 @@ package com.manvith.dopaminediet.ui.dashboard.screentime
 
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
-import android.view.accessibility.AccessibilityManager
 import android.provider.Settings
+import android.view.accessibility.AccessibilityManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -42,7 +43,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.runtime.getValue
 import com.manvith.dopaminediet.domain.appblocking.model.InstalledApp
 import com.manvith.dopaminediet.feature.appblocking.AppBlockingViewModel
 import com.manvith.dopaminediet.platform.appblocking.AppBlockingAccessibilityService
@@ -85,166 +85,193 @@ fun AppBlockingScreen(
         it.appName.contains(state.searchQuery, ignoreCase = true)
     }
 
-    Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 16.dp)
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text("App Blocking", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(6.dp))
-        Text(
-            "Choose the apps you want Dopamine Diet to block.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(Modifier.height(16.dp))
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.secondaryContainer
-        ) {
-            Column(Modifier.padding(16.dp)) {
+        item {
+            Column {
                 Text(
-                    if (state.isAccessibilityServiceEnabled) "Blocking service is enabled"
-                    else "Blocking service is not enabled",
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (state.isAccessibilityServiceEnabled) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurface
+                    "App Blocking",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold
                 )
-                Spacer(Modifier.height(4.dp))
                 Text(
-                    if (state.isAccessibilityServiceEnabled)
-                        "Selected apps will be intercepted while this service is active."
-                    else
-                        "Turn on Dopamine Diet App Blocking in Android Accessibility settings. Android requires you to enable this manually.",
-                    style = MaterialTheme.typography.bodySmall
+                    "Choose the apps you want Dopamine Diet to block.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                TextButton(
-                    onClick = {
-                        context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-                    }
-                ) {
-                    Text(if (state.isAccessibilityServiceEnabled) "Review accessibility settings" else "Enable accessibility service")
-                }
             }
         }
-        if (!state.keepBlockingSetupCompleted && showKeepActiveSetup) {
-            Spacer(Modifier.height(12.dp))
+
+        item {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.tertiaryContainer
+                color = if (state.isAccessibilityServiceEnabled)
+                    MaterialTheme.colorScheme.secondaryContainer
+                else MaterialTheme.colorScheme.errorContainer
             ) {
-                Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text("Keep blocking active", style = MaterialTheme.typography.titleMedium)
+                Column(Modifier.padding(14.dp)) {
                     Text(
-                        "Battery: set Dopamine Diet to No restrictions in Battery optimization.",
+                        if (state.isAccessibilityServiceEnabled) "Blocking service is enabled"
+                        else "Blocking service is not enabled",
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        if (state.isAccessibilityServiceEnabled)
+                            "Selected apps will be intercepted while this service is active."
+                        else
+                            "Enable Dopamine Diet App Blocking in Android Accessibility settings. Android requires you to switch it on manually.",
                         style = MaterialTheme.typography.bodySmall
                     )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        TextButton(
-                            onClick = {
-                                runCatching {
-                                    context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
-                                }
+                    TextButton(
+                        onClick = {
+                            runCatching {
+                                context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                             }
-                        ) { Text("Battery settings") }
-                        TextButton(
-                            onClick = { openManufacturerAutostartSettings(context) }
-                        ) { Text("Autostart settings") }
-                    }
-                    Text(
-                        "Autostart is especially relevant on Xiaomi, Oppo, Vivo and Realme. On Samsung, review background battery usage in App info. Finally, lock Dopamine Diet in Recent apps if your phone supports it.",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End
+                        }
                     ) {
-                        TextButton(onClick = { showKeepActiveSetup = false }) {
-                            Text("Skip for now")
-                        }
-                        TextButton(onClick = viewModel::completeKeepBlockingSetup) {
-                            Text("I've completed this")
-                        }
+                        Text(
+                            if (state.isAccessibilityServiceEnabled)
+                                "Review accessibility settings"
+                            else "Enable accessibility service"
+                        )
                     }
                 }
             }
         }
-        Spacer(Modifier.height(14.dp))
-        OutlinedTextField(
-            value = state.searchQuery,
-            onValueChange = viewModel::updateSearchQuery,
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            label = { Text("Search installed apps") }
-        )
-        Spacer(Modifier.height(10.dp))
-        Text(
-            "${state.blockedPackageNames.size} apps selected",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary
-        )
-        Spacer(Modifier.height(4.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text("Debug diagnostics", style = MaterialTheme.typography.labelLarge)
-            TextButton(onClick = { showDiagnostics = !showDiagnostics }) {
-                Text(if (showDiagnostics) "Hide logs" else "Show logs")
-            }
-        }
-        if (showDiagnostics) {
-            Surface(
-                modifier = Modifier.fillMaxWidth().height(150.dp),
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(5.dp)
+
+        if (!state.keepBlockingSetupCompleted && showKeepActiveSetup) {
+            item {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.tertiaryContainer
                 ) {
-                    if (diagnosticEntries.isEmpty()) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text("Keep blocking active", style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "No app-blocking events recorded yet.",
+                            "Battery: set Dopamine Diet to No restrictions in Battery optimization.",
                             style = MaterialTheme.typography.bodySmall
                         )
-                    } else {
-                        diagnosticEntries.asReversed().forEach { entry ->
-                            Text(entry, style = MaterialTheme.typography.labelSmall)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            TextButton(
+                                onClick = {
+                                    runCatching {
+                                        context.startActivity(
+                                            Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                                        )
+                                    }
+                                }
+                            ) { Text("Battery settings") }
+                            TextButton(
+                                onClick = { openManufacturerAutostartSettings(context) }
+                            ) { Text("Autostart settings") }
+                        }
+                        Text(
+                            "Autostart is especially relevant on Xiaomi, Oppo, Vivo and Realme. On Samsung, review background battery usage in App info. Lock Dopamine Diet in Recent apps if your phone supports it.",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End
+                        ) {
+                            TextButton(onClick = { showKeepActiveSetup = false }) {
+                                Text("Skip for now")
+                            }
+                            TextButton(onClick = viewModel::completeKeepBlockingSetup) {
+                                Text("I've completed this")
+                            }
                         }
                     }
                 }
             }
-            Spacer(Modifier.height(6.dp))
+        }
+
+        item {
+            OutlinedTextField(
+                value = state.searchQuery,
+                onValueChange = viewModel::updateSearchQuery,
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("Search installed apps") }
+            )
+        }
+
+        item {
+            Column {
+                Text(
+                    "${state.blockedPackageNames.size} apps selected",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("Debug diagnostics", style = MaterialTheme.typography.labelLarge)
+                    TextButton(onClick = { showDiagnostics = !showDiagnostics }) {
+                        Text(if (showDiagnostics) "Hide logs" else "Show logs")
+                    }
+                }
+            }
+        }
+
+        if (showDiagnostics) {
+            item {
+                Surface(
+                    modifier = Modifier.fillMaxWidth().height(150.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        if (diagnosticEntries.isEmpty()) {
+                            Text(
+                                "No app-blocking events recorded yet.",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        } else {
+                            diagnosticEntries.asReversed().forEach { entry ->
+                                Text(entry, style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         when {
-            state.isLoading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
-            state.errorMessage != null -> Text(state.errorMessage!!, color = MaterialTheme.colorScheme.error)
-            visibleApps.isEmpty() -> Text("No matching apps found.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            else -> LazyColumn(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                items(visibleApps, key = { it.packageName }) { app ->
-                    AppSelectionRow(
-                        app = app,
-                        selected = app.packageName in state.blockedPackageNames,
-                        onSelectedChange = { selected ->
-                            viewModel.updateSelectedApp(app.packageName, selected)
-                        }
-                    )
-                }
+            state.isLoading -> item {
+                CircularProgressIndicator(modifier = Modifier.padding(16.dp))
+            }
+            state.errorMessage != null -> item {
+                Text(state.errorMessage!!, color = MaterialTheme.colorScheme.error)
+            }
+            visibleApps.isEmpty() -> item {
+                Text("No matching apps found.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            else -> items(visibleApps, key = { it.packageName }) { app ->
+                AppSelectionRow(
+                    app = app,
+                    selected = app.packageName in state.blockedPackageNames,
+                    onSelectedChange = { selected ->
+                        viewModel.updateSelectedApp(app.packageName, selected)
+                    }
+                )
             }
         }
     }
@@ -267,15 +294,18 @@ private fun AppSelectionRow(
         ) {
             Column(Modifier.weight(1f)) {
                 Text(app.appName, fontWeight = FontWeight.Medium)
-                Text(app.packageName, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    app.packageName,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             Switch(checked = selected, onCheckedChange = onSelectedChange)
         }
     }
 }
 
-
-private fun openManufacturerAutostartSettings(context: android.content.Context) {
+private fun openManufacturerAutostartSettings(context: Context) {
     val manufacturer = Build.MANUFACTURER.lowercase()
     val candidate = when {
         manufacturer.contains("xiaomi") || manufacturer.contains("redmi") || manufacturer.contains("poco") ->
