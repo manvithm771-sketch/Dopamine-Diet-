@@ -1,80 +1,181 @@
 package com.manvith.dopaminediet.feature.scroll.presentation
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import android.graphics.drawable.Drawable
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.drawable.toBitmap
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.manvith.dopaminediet.R
+import com.manvith.dopaminediet.domain.reelscounter.model.ReelPlatform
+import com.manvith.dopaminediet.feature.reelscounter.ReelsCounterViewModel
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+private val PageBackground = Color(0xFF101114)
+private val CardBackground = Color(0xFF1B1D22)
+private val MutedText = Color(0xFFA5A8B0)
+private val Accent = Color(0xFFB7E4C7)
 
 @Composable
-fun ScrollScreen() {
+fun ScrollScreen(
+    onOpenAnalysis: () -> Unit = {},
+    viewModel: ReelsCounterViewModel = hiltViewModel()
+) {
+    val state by viewModel.uiState.collectAsState()
+    val summary = state.summary
+    val total = summary?.totalCount ?: 0
+    val brain = brainStateFor(total)
+    val today = remember { SimpleDateFormat("EEE, dd MMM", Locale.getDefault()).format(Date()) }
+
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        modifier = Modifier.fillMaxSize().background(PageBackground),
+        verticalArrangement = Arrangement.spacedBy(15.dp),
+        contentPadding = PaddingValues(bottom = 18.dp)
     ) {
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Scroll", style = MaterialTheme.typography.headlineLarge)
-                Text(
-                    "Build healthier scrolling habits and take control of your time.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+            Row(
+                Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Daily scrolling goal", style = MaterialTheme.typography.titleMedium)
-                    Text("Not set", style = MaterialTheme.typography.headlineMedium)
-                    Text(
-                        "Choose a daily limit to make your scrolling more intentional.",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("Scroll", color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                    Text(today, color = MutedText, style = MaterialTheme.typography.bodySmall)
+                }
+                Surface(shape = CircleShape, color = CardBackground) {
+                    Text("▦", color = Color.White, modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp))
                 }
             }
         }
         item {
-            ScrollInfoCard(
-                title = "Your scrolling apps",
-                description = "Choose which social and content apps should be included in your scrolling plan."
-            )
+            DarkCard(Modifier.padding(horizontal = 16.dp)) {
+                Text("TODAY'S REEL SCROLLS", color = MutedText, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(if (state.isLoading && summary == null) "—" else total.toString(), color = Color.White, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.width(8.dp))
+                    Text("detected scrolls", color = MutedText, modifier = Modifier.padding(bottom = 9.dp))
+                }
+                Text(
+                    if (state.isAccessibilityEnabled) "Activity detected from supported apps on this device."
+                    else "Turn on the Reels Counter accessibility service to start tracking.",
+                    color = MutedText, style = MaterialTheme.typography.bodySmall
+                )
+                if (!state.isAccessibilityEnabled) {
+                    Spacer(Modifier.height(8.dp))
+                    TextButton(onClick = viewModel::openAccessibilitySettings) { Text("Enable tracking", color = Accent) }
+                }
+                state.errorMessage?.let { Text(it, color = Color(0xFFFF9B9B), style = MaterialTheme.typography.bodySmall) }
+            }
         }
         item {
-            ScrollInfoCard(
-                title = "Mindful reminders",
-                description = "Get a gentle reminder when it is time to pause and check whether you want to keep scrolling."
-            )
+            DarkCard(Modifier.padding(horizontal = 16.dp)) {
+                Text("YOUR BRAIN STATE", color = MutedText, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Image(painter = painterResource(brain.imageRes), contentDescription = "${brain.label} brain illustration", modifier = Modifier.size(112.dp))
+                    Spacer(Modifier.width(14.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
+                        Text(brain.label, color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        Text(brain.description, color = MutedText, style = MaterialTheme.typography.bodySmall)
+                        Text("Based on detected scroll interactions", color = Accent, style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Text("This is an app activity indicator, not a medical or cognitive assessment.", color = MutedText, style = MaterialTheme.typography.labelSmall)
+            }
         }
         item {
-            Text(
-                "Controls and app-level tracking will be connected in a later implementation step.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            DarkCard(Modifier.padding(horizontal = 16.dp)) {
+                Text("WEEKLY SCROLL ACTIVITY", color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(8.dp))
+                Text("A weekly chart will appear when daily history is available. The current counter stores today's detected interactions.", color = MutedText, style = MaterialTheme.typography.bodySmall)
+                Spacer(Modifier.height(14.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("M", "T", "W", "T", "F", "S", "S").forEach { day ->
+                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(Modifier.fillMaxWidth().height(5.dp).background(Color(0xFF343740), CircleShape))
+                            Spacer(Modifier.height(6.dp))
+                            Text(day, color = MutedText, style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            DarkCard(Modifier.padding(horizontal = 16.dp)) {
+                Text("PLATFORM ACTIVITY", color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(12.dp))
+                PlatformRow("Instagram", "com.instagram.android", summary?.counts?.get(ReelPlatform.INSTAGRAM) ?: 0)
+                Spacer(Modifier.height(12.dp))
+                PlatformRow("YouTube Shorts", "com.google.android.youtube", summary?.counts?.get(ReelPlatform.YOUTUBE) ?: 0)
+                Spacer(Modifier.height(12.dp))
+                PlatformRow("Facebook", "com.facebook.katana", summary?.counts?.get(ReelPlatform.FACEBOOK) ?: 0)
+                Spacer(Modifier.height(10.dp))
+                Text("Counts represent throttled accessibility scroll events, not verified videos watched.", color = MutedText, style = MaterialTheme.typography.labelSmall)
+            }
+        }
+        item {
+            DarkCard(Modifier.padding(horizontal = 16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Understand your patterns", color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text("Explore a deeper view of your scrolling activity.", color = MutedText, style = MaterialTheme.typography.bodySmall)
+                    }
+                    TextButton(onClick = onOpenAnalysis) { Text("Analysis  →", color = Accent) }
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun ScrollInfoCard(title: String, description: String) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(description, style = MaterialTheme.typography.bodyMedium)
-        }
+private fun DarkCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Card(modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = CardBackground)) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) { content() }
     }
+}
+
+@Composable
+private fun PlatformRow(name: String, packageName: String, count: Int) {
+    val context = LocalContext.current
+    val appIcon: Drawable? = remember(packageName) { runCatching { context.packageManager.getApplicationIcon(packageName) }.getOrNull() }
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        if (appIcon != null) {
+            Image(bitmap = appIcon.toBitmap(96, 96).asImageBitmap(), contentDescription = "$name app icon", modifier = Modifier.size(38.dp))
+        } else {
+            Box(Modifier.size(38.dp).background(Color(0xFF30333A), RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+                Text(name.take(1), color = Color.White, fontWeight = FontWeight.Bold)
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Text(name, color = Color.White, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Text(count.toString(), color = Accent, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+    }
+}
+
+private data class BrainState(val label: String, val description: String, val imageRes: Int)
+
+private fun brainStateFor(count: Int): BrainState = when {
+    count <= 20 -> BrainState("Fresh", "Your detected scrolling activity is currently low.", R.drawable.fresh)
+    count <= 50 -> BrainState("Mildly Distracted", "A few more scroll interactions have been detected.", R.drawable.distracted)
+    count <= 100 -> BrainState("Distracted", "Your scrolling activity has increased today.", R.drawable.distracted)
+    count <= 150 -> BrainState("Confused", "Your detected scrolling activity is in a higher range.", R.drawable.confused)
+    count <= 200 -> BrainState("Unfocused", "Many scroll interactions have been detected today.", R.drawable.dull)
+    else -> BrainState("Overloaded", "Your detected scrolling activity is in the highest range.", R.drawable.overloaded)
 }
