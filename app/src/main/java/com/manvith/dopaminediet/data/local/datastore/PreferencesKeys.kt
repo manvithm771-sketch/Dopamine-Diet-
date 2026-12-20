@@ -11,6 +11,7 @@ import com.manvith.dopaminediet.domain.reelscounter.model.ReelPlatform
 object PreferencesKeys {
     val BLOCKED_PACKAGE_NAMES = stringSetPreferencesKey("blocked_package_names")
     val BLOCKED_WEBSITE_DOMAINS = stringSetPreferencesKey("blocked_website_domains")
+    val KEEP_APP_BLOCKING_ACTIVE_SETUP_COMPLETED = booleanPreferencesKey("keep_app_blocking_active_setup_completed")
     val WEBSITE_PROTECTION_ACTIVE = booleanPreferencesKey("website_protection_active")
 
     fun reelCount(date: String, platform: ReelPlatform) =
