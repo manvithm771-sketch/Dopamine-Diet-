@@ -36,12 +36,12 @@ class ReelsCounterRepositoryImpl @Inject constructor(
 
     override suspend fun getTodayCount(): ReelCountSummary {
         val date = todayKey()
-        return preferences.dataStore.data.first().toSummary(date)
+        return preferences.reelsCounter.data.first().toSummary(date)
     }
 
     override suspend fun recordInteraction(platform: ReelPlatform) {
         val date = todayKey()
-        preferences.dataStore.edit { values ->
+        preferences.reelsCounter.edit { values ->
             val key = PreferencesKeys.reelCount(date, platform)
             values[key] = (values[key] ?: 0) + 1
         }
@@ -49,7 +49,7 @@ class ReelsCounterRepositoryImpl @Inject constructor(
 
     override suspend fun resetTodayCount() {
         val prefix = "${todayKey()}:"
-        preferences.dataStore.edit { values ->
+        preferences.reelsCounter.edit { values ->
             values.asMap().keys
                 .filter { it.name.startsWith(prefix) }
                 .forEach(values::remove)
