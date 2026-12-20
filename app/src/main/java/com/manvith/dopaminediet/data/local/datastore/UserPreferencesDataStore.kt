@@ -16,7 +16,7 @@ import javax.inject.Singleton
 private val Context.appBlockingPreferences by
     preferencesDataStore(name = "app_blocking_preferences")
 
-private val Context.websiteBlockingPreferences by
+val Context.websiteBlockingPreferencesDataStore by
     preferencesDataStore(name = "website_blocking_preferences")
 
 private val Context.reelsCounterPreferences by
@@ -27,6 +27,6 @@ class UserPreferencesDataStore @Inject constructor(
     @ApplicationContext context: Context
 ) {
     val appBlocking: DataStore<Preferences> = context.appBlockingPreferences
-    val websiteBlocking: DataStore<Preferences> = context.websiteBlockingPreferences
+    val websiteBlocking: DataStore<Preferences> = context.websiteBlockingPreferencesDataStore
     val reelsCounter: DataStore<Preferences> = context.reelsCounterPreferences
 }
