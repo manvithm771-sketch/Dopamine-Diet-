@@ -17,6 +17,13 @@
             <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
             <meta-data android:name="android.accessibilityservice" android:resource="@xml/app_blocking_accessibility_service" />
         </service>
+        <service android:name=".platform.reelscounter.ReelsDetectionAccessibilityService"
+            android:exported="true"
+            android:label="Dopamine Diet Reels Counter"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/reels_counter_accessibility_service" />
+        </service>
         <service android:name=".platform.websiteblocking.WebsiteBlockingVpnService" android:exported="false" android:permission="android.permission.BIND_VPN_SERVICE" android:foregroundServiceType="specialUse">
             <intent-filter><action android:name="android.net.VpnService" /></intent-filter>
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Local DNS filtering for user-selected blocked website domains" />
