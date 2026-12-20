@@ -64,7 +64,11 @@ private val ScreenBar = Color(0xFF777777)
 private val ScreenBarSelected = Color(0xFFE4D5B8)
 
 @Composable
-fun ScreenTimeScreen(viewModel: ScreenTimeViewModel = hiltViewModel()) {
+fun ScreenTimeScreen(
+    onOpenAppBlocking: () -> Unit = {},
+    onOpenWebsiteBlocking: () -> Unit = {},
+    viewModel: ScreenTimeViewModel = hiltViewModel()
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
 
@@ -162,9 +166,9 @@ fun ScreenTimeScreen(viewModel: ScreenTimeViewModel = hiltViewModel()) {
                 item {
                     DarkPanel {
                         Text("App Management", color = ScreenText, fontWeight = FontWeight.SemiBold)
-                        ManagementRow(title = "App Blocking", subtitle = "Choose apps to block", symbol = "⬡")
+                        ManagementRow(title = "App Blocking", subtitle = "Choose apps to block", symbol = "⬡", onClick = onOpenAppBlocking)
                         androidx.compose.material3.HorizontalDivider(color = Color(0xFF353535))
-                        ManagementRow(title = "Website Blocking", subtitle = "Manage blocked websites", symbol = "◎")
+                        ManagementRow(title = "Website Blocking", subtitle = "Manage blocked websites", symbol = "◎", onClick = onOpenWebsiteBlocking)
                     }
                 }
 
@@ -289,9 +293,9 @@ private fun AppUsageRow(app: AppUsage, totalUsageMillis: Long) {
 }
 
 @Composable
-private fun ManagementRow(title: String, subtitle: String, symbol: String) {
+private fun ManagementRow(title: String, subtitle: String, symbol: String, onClick: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp).clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
