@@ -7,6 +7,7 @@ import com.manvith.dopaminediet.domain.shortsblocking.usecase.UpdateShortsBlocki
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -15,9 +16,13 @@ class ShortsBlockingViewModel @Inject constructor(
     observeSettings: ObserveShortsBlockingSettingsUseCase,
     private val updateSettings: UpdateShortsBlockingSettingsUseCase
 ) : ViewModel() {
-    val uiState = observeSettings().stateIn(
-        viewModelScope, SharingStarted.WhileSubscribed(5_000), ShortsBlockingUiState(isLoading = true)
-    )
+    val uiState = observeSettings()
+        .map { settings -> ShortsBlockingUiState(settings = settings, isLoading = false) }
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5_000),
+            ShortsBlockingUiState(isLoading = true)
+        )
 
     fun setEnabled(enabled: Boolean) {
         viewModelScope.launch {
