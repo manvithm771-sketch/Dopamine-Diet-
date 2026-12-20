@@ -18,14 +18,50 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
+private enum class SettingsPage { MAIN, APPEARANCE, ABOUT }
+
 @Composable
 fun SettingsScreen(
+    onOpenPermissions: () -> Unit,
+    onOpenNotifications: () -> Unit
+) {
+    var currentPage by rememberSaveable { mutableStateOf(SettingsPage.MAIN) }
+
+    when (currentPage) {
+        SettingsPage.MAIN -> SettingsMainContent(
+            onOpenPermissions = onOpenPermissions,
+            onOpenNotifications = onOpenNotifications,
+            onOpenAppearance = { currentPage = SettingsPage.APPEARANCE },
+            onOpenAbout = { currentPage = SettingsPage.ABOUT }
+        )
+        SettingsPage.APPEARANCE -> SettingsSubpage(
+            title = "Appearance",
+            heading = "Appearance preferences",
+            description = "Theme and appearance controls will be added here when the visual options are defined.",
+            onBack = { currentPage = SettingsPage.MAIN }
+        )
+        SettingsPage.ABOUT -> SettingsSubpage(
+            title = "About Dopamine Diet",
+            heading = "Application information",
+            description = "Dopamine Diet helps you understand and manage your digital habits. Version information will be connected to the app build configuration.",
+            onBack = { currentPage = SettingsPage.MAIN }
+        )
+    }
+}
+
+@Composable
+private fun SettingsMainContent(
     onOpenPermissions: () -> Unit,
     onOpenNotifications: () -> Unit,
     onOpenAppearance: () -> Unit,
@@ -74,6 +110,40 @@ fun SettingsScreen(
             }
         }
         item { Spacer(Modifier.height(8.dp)) }
+    }
+}
+
+@Composable
+private fun SettingsSubpage(
+    title: String,
+    heading: String,
+    description: String,
+    onBack: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
+    ) {
+        TextButton(onClick = onBack) { Text("‹  Back") }
+        Text(title, style = MaterialTheme.typography.headlineMedium)
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp)
+        ) {
+            Column(
+                modifier = Modifier.padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(heading, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    description,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
     }
 }
 
