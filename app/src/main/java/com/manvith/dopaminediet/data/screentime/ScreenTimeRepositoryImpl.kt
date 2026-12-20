@@ -1,6 +1,6 @@
 package com.manvith.dopaminediet.data.screentime
 
-import com.manvith.dopaminediet.domain.screentime.model.AppUsage
+import com.manvith.dopaminediet.data.mapper.toDomain
 import com.manvith.dopaminediet.domain.screentime.model.ScreenTimeSummary
 import com.manvith.dopaminediet.domain.screentime.repository.ScreenTimeRepository
 import com.manvith.dopaminediet.platform.screentime.ScreenTimeDataSource
@@ -21,11 +21,7 @@ class ScreenTimeRepositoryImpl @Inject constructor(
     ): ScreenTimeSummary {
         require(endMillis >= startMillis) { "End time must not be earlier than start time." }
         val apps = dataSource.queryUsage(startMillis, endMillis).map { usage ->
-            AppUsage(
-                packageName = usage.packageName,
-                appName = dataSource.resolveAppName(usage.packageName),
-                foregroundTimeMillis = usage.foregroundTimeMillis
-            )
+            usage.toDomain(dataSource.resolveAppName(usage.packageName))
         }
         return ScreenTimeSummary(
             dateStartMillis = startMillis,
