@@ -1,4 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_blocking_accessibility_description">Detects when an app selected by you is opened so Dopamine Diet can display its blocking screen. It does not read screen content.</string>
-    <string name="reels_counter_accessibility_description">Estimates short-video feed interactions in Instagram, YouTube and Facebook using scroll events. It does not read or store screen text or video content.</string>
+    <string name="app_name">Dopamine Diet</string>
+    <string name="app_blocking_accessibility_description">Detects when a selected app is opened so Dopamine Diet can show its blocking screen. It does not read screen content.</string>
+    <string name="reels_counter_accessibility_description">Counts throttled scroll interactions in supported short-form content apps. It does not read screen content or verify videos watched.</string>
 </resources>
