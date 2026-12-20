@@ -4,6 +4,7 @@ import android.app.AppOpsManager
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Process
 import android.provider.Settings
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -17,12 +18,14 @@ data class PlatformAppUsage(
 
 @Singleton
 class ScreenTimeDataSource @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val appOpsManager: AppOpsManager,
+    private val usageStatsManager: UsageStatsManager,
+    private val packageManager: PackageManager
 ) {
     fun hasUsageAccess(): Boolean {
-        val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
         @Suppress("DEPRECATION")
-        return appOps.checkOpNoThrow(
+        return appOpsManager.checkOpNoThrow(
             AppOpsManager.OPSTR_GET_USAGE_STATS,
             Process.myUid(),
             context.packageName
@@ -36,9 +39,8 @@ class ScreenTimeDataSource @Inject constructor(
         )
     }
 
-    fun queryUsage(startMillis: Long, endMillis: Long): List<PlatformAppUsage> {
-        val manager = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
-        return manager.queryUsageStats(
+    fun queryUsage(startMillis: Long, endMillis: Long): List<PlatformAppUsage> =
+        usageStatsManager.queryUsageStats(
             UsageStatsManager.INTERVAL_DAILY,
             startMillis,
             endMillis
@@ -53,11 +55,10 @@ class ScreenTimeDataSource @Inject constructor(
                 )
             }
             .sortedByDescending { it.foregroundTimeMillis }
-    }
 
     fun resolveAppName(packageName: String): String = try {
-        val info = context.packageManager.getApplicationInfo(packageName, 0)
-        context.packageManager.getApplicationLabel(info).toString()
+        val info = packageManager.getApplicationInfo(packageName, 0)
+        packageManager.getApplicationLabel(info).toString()
     } catch (_: Exception) {
         packageName
     }
