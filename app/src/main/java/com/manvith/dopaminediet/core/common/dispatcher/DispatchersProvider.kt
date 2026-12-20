@@ -1,5 +1,6 @@
 package com.manvith.dopaminediet.core.common.dispatcher
 
+import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 
@@ -19,7 +20,7 @@ interface DispatchersProvider {
 /**
  * Production dispatcher provider backed by the standard Kotlin coroutine dispatchers.
  */
-class DefaultDispatchersProvider : DispatchersProvider {
+class DefaultDispatchersProvider @Inject constructor() : DispatchersProvider {
     override val main: CoroutineDispatcher
         get() = Dispatchers.Main
 
