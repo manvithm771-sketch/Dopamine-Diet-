@@ -1,6 +1,9 @@
 package com.manvith.dopaminediet.ui.appblocking
 
+import android.accessibilityservice.AccessibilityServiceInfo
+import android.content.ComponentName
 import android.content.Intent
+import android.view.accessibility.AccessibilityManager
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,16 +25,21 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import com.manvith.dopaminediet.domain.appblocking.model.InstalledApp
 import com.manvith.dopaminediet.feature.appblocking.AppBlockingViewModel
+import com.manvith.dopaminediet.platform.appblocking.AppBlockingAccessibilityService
 
 @Composable
 fun AppBlockingScreen(
@@ -39,6 +47,30 @@ fun AppBlockingScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    fun refreshServiceStatus() {
+        val manager = context.getSystemService(AccessibilityManager::class.java)
+        val expectedService = ComponentName(context, AppBlockingAccessibilityService::class.java)
+        val enabled = manager
+            ?.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
+            ?.any { info ->
+                val serviceInfo = info.resolveInfo?.serviceInfo
+                serviceInfo?.packageName == expectedService.packageName &&
+                    serviceInfo.name == expectedService.className
+            } == true
+        viewModel.updateAccessibilityServiceEnabled(enabled)
+    }
+
+    DisposableEffect(lifecycleOwner, context) {
+        refreshServiceStatus()
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) refreshServiceStatus()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     val visibleApps = state.installedApps.filter {
         it.appName.contains(state.searchQuery, ignoreCase = true)
     }
@@ -60,10 +92,19 @@ fun AppBlockingScreen(
             color = MaterialTheme.colorScheme.secondaryContainer
         ) {
             Column(Modifier.padding(16.dp)) {
-                Text("Enable blocking", fontWeight = FontWeight.SemiBold)
+                Text(
+                    if (state.isAccessibilityServiceEnabled) "Blocking service is enabled"
+                    else "Blocking service is not enabled",
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (state.isAccessibilityServiceEnabled) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurface
+                )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "Allow Dopamine Diet's accessibility service to detect when a selected app is opened.",
+                    if (state.isAccessibilityServiceEnabled)
+                        "Selected apps will be intercepted while this service is active."
+                    else
+                        "Turn on Dopamine Diet App Blocking in Android Accessibility settings. Android requires you to enable this manually.",
                     style = MaterialTheme.typography.bodySmall
                 )
                 TextButton(
@@ -71,7 +112,7 @@ fun AppBlockingScreen(
                         context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                     }
                 ) {
-                    Text("Open accessibility settings")
+                    Text(if (state.isAccessibilityServiceEnabled) "Review accessibility settings" else "Enable accessibility service")
                 }
             }
         }

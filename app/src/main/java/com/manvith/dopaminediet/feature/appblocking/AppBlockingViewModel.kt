@@ -60,6 +60,10 @@ class AppBlockingViewModel @Inject constructor(
         _uiState.update { it.copy(searchQuery = query) }
     }
 
+    fun updateAccessibilityServiceEnabled(enabled: Boolean) {
+        _uiState.update { it.copy(isAccessibilityServiceEnabled = enabled) }
+    }
+
     fun updateSelectedApp(packageName: String, isBlocked: Boolean) {
         viewModelScope.launch {
             runCatching { setAppBlocked(packageName, isBlocked) }

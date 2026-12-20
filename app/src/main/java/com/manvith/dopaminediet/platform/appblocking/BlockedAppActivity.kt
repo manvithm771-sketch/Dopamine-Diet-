@@ -12,19 +12,29 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import com.manvith.dopaminediet.core.designsystem.theme.DopamineDietTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.manvith.dopaminediet.core.designsystem.theme.DopamineDietTheme
 
 class BlockedAppActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val packageName = intent.getStringExtra(EXTRA_PACKAGE_NAME).orEmpty()
+        showBlockedApp(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        showBlockedApp(intent)
+    }
+
+    private fun showBlockedApp(blockIntent: Intent) {
+        val packageName = blockIntent.getStringExtra(EXTRA_PACKAGE_NAME).orEmpty()
         val appName = runCatching {
             packageManager.getApplicationLabel(packageManager.getApplicationInfo(packageName, 0)).toString()
         }.getOrDefault("This app")
@@ -37,7 +47,11 @@ class BlockedAppActivity : ComponentActivity() {
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
-                        Text("Take a mindful pause", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                        Text(
+                            "Take a mindful pause",
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold
+                        )
                         Spacer(Modifier.height(12.dp))
                         Text("$appName is on your blocked-app list.")
                         Spacer(Modifier.height(24.dp))
