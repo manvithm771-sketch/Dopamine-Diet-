@@ -40,7 +40,9 @@ fun DashboardBottomNavigation(
         contentColor = MaterialTheme.colorScheme.onSurface
     ) {
         items.forEach { destination ->
-            val selected = currentRoute == destination.route
+            val selected = currentRoute == destination.route ||
+                (destination.route == Screen.ScreenTime.route &&
+                    currentRoute in setOf(Screen.AppBlocking.route, Screen.WebsiteBlocking.route))
             NavigationBarItem(
                 selected = selected,
                 onClick = { if (!selected) onNavigate(destination.route) },
