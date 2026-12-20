@@ -3,9 +3,7 @@ package com.manvith.dopaminediet.platform.permission
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
-import android.provider.Settings
 import androidx.core.app.ActivityCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -27,6 +25,7 @@ class PermissionLauncher @Inject constructor(
                 Intent(PermissionConstants.ACTION_APP_NOTIFICATION_SETTINGS).apply {
                     putExtra(PermissionConstants.EXTRA_APP_PACKAGE, context.packageName)
                 }
+            PermissionType.VPN_SERVICE,
             PermissionType.FOREGROUND_SERVICE,
             PermissionType.INSTALLED_APPS_VISIBILITY -> return false
         }
