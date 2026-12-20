@@ -34,14 +34,18 @@ private enum class SettingsPage { MAIN, APPEARANCE, ABOUT }
 @Composable
 fun SettingsScreen(
     onOpenPermissions: () -> Unit,
-    onOpenNotifications: () -> Unit
+    onOpenFaq: () -> Unit,
+    onOpenFeatureRequestAndIssue: () -> Unit,
+    onOpenPrivacyPolicy: () -> Unit
 ) {
     var currentPage by rememberSaveable { mutableStateOf(SettingsPage.MAIN) }
 
     when (currentPage) {
         SettingsPage.MAIN -> SettingsMainContent(
             onOpenPermissions = onOpenPermissions,
-            onOpenNotifications = onOpenNotifications,
+            onOpenFaq = onOpenFaq,
+            onOpenFeatureRequestAndIssue = onOpenFeatureRequestAndIssue,
+            onOpenPrivacyPolicy = onOpenPrivacyPolicy,
             onOpenAppearance = { currentPage = SettingsPage.APPEARANCE },
             onOpenAbout = { currentPage = SettingsPage.ABOUT }
         )
@@ -63,7 +67,9 @@ fun SettingsScreen(
 @Composable
 private fun SettingsMainContent(
     onOpenPermissions: () -> Unit,
-    onOpenNotifications: () -> Unit,
+    onOpenFaq: () -> Unit,
+    onOpenFeatureRequestAndIssue: () -> Unit,
+    onOpenPrivacyPolicy: () -> Unit,
     onOpenAppearance: () -> Unit,
     onOpenAbout: () -> Unit
 ) {
@@ -83,24 +89,32 @@ private fun SettingsMainContent(
             }
         }
         item {
-            SettingsSection("PREFERENCES") {
-                SettingsRow("Notifications", "Manage app notifications", "N", onOpenNotifications)
+            SettingsSection("SETTINGS") {
+                SettingsRow("FAQ", "Frequently asked questions", "?", onOpenFaq)
                 SettingsDivider()
-                SettingsRow("Appearance", "Customize the app's look", "A", onOpenAppearance)
-            }
-        }
-        item {
-            SettingsSection("APP ACCESS") {
                 SettingsRow(
                     "Permissions",
                     "Review the access required by app features",
                     "P",
                     onOpenPermissions
                 )
-            }
-        }
-        item {
-            SettingsSection("INFORMATION") {
+                SettingsDivider()
+                SettingsRow(
+                    "Feature Request & Issues",
+                    "Share ideas or report a problem",
+                    "+",
+                    onOpenFeatureRequestAndIssue
+                )
+                SettingsDivider()
+                SettingsRow(
+                    "Privacy Policy",
+                    "Learn how app data is handled",
+                    "L",
+                    onOpenPrivacyPolicy
+                )
+                SettingsDivider()
+                SettingsRow("Appearance", "Customize the app's look", "A", onOpenAppearance)
+                SettingsDivider()
                 SettingsRow(
                     "About Dopamine Diet",
                     "App information and version details",
