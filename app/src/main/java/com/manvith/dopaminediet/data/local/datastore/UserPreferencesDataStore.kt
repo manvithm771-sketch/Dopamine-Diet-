@@ -4,9 +4,6 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
-import dagger.hilt.android.qualifiers.ApplicationContext
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /*
  * Keep the existing on-disk names. This avoids silently losing preferences
@@ -22,9 +19,8 @@ val Context.websiteBlockingPreferencesDataStore by
 private val Context.reelsCounterPreferences by
     preferencesDataStore(name = "reels_counter")
 
-@Singleton
-class UserPreferencesDataStore @Inject constructor(
-    @ApplicationContext context: Context
+class UserPreferencesDataStore(
+    context: Context
 ) {
     val appBlocking: DataStore<Preferences> = context.appBlockingPreferences
     val websiteBlocking: DataStore<Preferences> = context.websiteBlockingPreferencesDataStore
