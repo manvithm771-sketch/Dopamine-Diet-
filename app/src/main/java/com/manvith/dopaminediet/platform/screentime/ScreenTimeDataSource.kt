@@ -23,6 +23,8 @@ class ScreenTimeDataSource @Inject constructor(
     private val usageStatsManager: UsageStatsManager,
     private val packageManager: PackageManager
 ) {
+    private val sessionCalculator = UsageSessionCalculator()
+
     fun hasUsageAccess(): Boolean {
         @Suppress("DEPRECATION")
         return appOpsManager.checkOpNoThrow(
@@ -39,27 +41,39 @@ class ScreenTimeDataSource @Inject constructor(
         )
     }
 
-    fun queryUsage(startMillis: Long, endMillis: Long): List<PlatformAppUsage> =
-        usageStatsManager.queryUsageStats(
-            UsageStatsManager.INTERVAL_DAILY,
-            startMillis,
-            endMillis
-        ).orEmpty()
+    /**
+     * Reads timestamped usage events instead of daily aggregate buckets.
+     * A one-day lookback establishes sessions already active at interval start;
+     * the calculator clips all resulting durations to the requested interval.
+     */
+    fun queryUsage(startMillis: Long, endMillis: Long): List<PlatformAppUsage> {
+        if (endMillis <= startMillis) return emptyList()
+
+        val lookbackStart = (startMillis - LOOKBACK_MILLIS).coerceAtLeast(0L)
+        val events = usageStatsManager.queryEvents(lookbackStart, endMillis)
+        val totals = sessionCalculator.calculate(events, startMillis, endMillis)
+
+        return totals.entries
             .asSequence()
-            .filter { it.totalTimeInForeground > 0L }
-            .groupBy { it.packageName }
-            .map { (packageName, entries) ->
+            .filter { it.value > 0L }
+            .map { (packageName, duration) ->
                 PlatformAppUsage(
                     packageName = packageName,
-                    foregroundTimeMillis = entries.sumOf { it.totalTimeInForeground }
+                    foregroundTimeMillis = duration
                 )
             }
             .sortedByDescending { it.foregroundTimeMillis }
+            .toList()
+    }
 
     fun resolveAppName(packageName: String): String = try {
         val info = packageManager.getApplicationInfo(packageName, 0)
         packageManager.getApplicationLabel(info).toString()
     } catch (_: Exception) {
         packageName
+    }
+
+    private companion object {
+        const val LOOKBACK_MILLIS = 24L * 60L * 60L * 1000L
     }
 }
