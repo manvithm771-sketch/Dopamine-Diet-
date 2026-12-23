@@ -8,7 +8,7 @@ import javax.inject.Inject
 class GetScreenTimeHistoryUseCase @Inject constructor(
     private val repository: ScreenTimeRepository
 ) {
-    suspend operator fun invoke(days: Int = 7): List<ScreenTimeSummary> {
+    suspend operator fun invoke(days: Int = 30): List<ScreenTimeSummary> {
         require(days in 1..30) { "History range must be between 1 and 30 days." }
 
         val todayStart = Calendar.getInstance().apply {
