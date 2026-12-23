@@ -5,13 +5,9 @@ import android.app.usage.UsageEvents
 /**
  * Reconstructs per-package foreground sessions from Android usage events.
  *
- * Android exposes two generations of foreground events:
- * - ACTIVITY_RESUMED / ACTIVITY_PAUSED / ACTIVITY_STOPPED
- * - MOVE_TO_FOREGROUND / MOVE_TO_BACKGROUND
- *
- * They describe the same lifecycle at different API levels. Processing both
- * families together can create duplicate or unmatched transitions, so this
- * calculator selects the activity-level family whenever it is present.
+ * Activity lifecycle events are preferred when available. Older devices use
+ * MOVE_TO_FOREGROUND / MOVE_TO_BACKGROUND. The two event families are never
+ * combined because they can represent duplicate lifecycle transitions.
  */
 internal class UsageSessionCalculator {
 
@@ -28,7 +24,6 @@ internal class UsageSessionCalculator {
 
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
-            val packageName = event.packageName?.takeIf { it.isNotBlank() } ?: continue
             val type = event.eventType
 
             if (type == UsageEvents.Event.ACTIVITY_RESUMED ||
@@ -39,7 +34,7 @@ internal class UsageSessionCalculator {
             }
 
             collectedEvents += RecordedEvent(
-                packageName = packageName,
+                packageName = event.packageName?.takeIf { it.isNotBlank() },
                 className = event.className?.takeIf { it.isNotBlank() },
                 timestamp = event.timeStamp,
                 type = type
@@ -60,59 +55,70 @@ internal class UsageSessionCalculator {
             activeActivities.remove(packageName)
         }
 
+        fun closeAllPackages(timestamp: Long) {
+            activeSince.keys.toList().forEach { packageName ->
+                closePackage(packageName, timestamp)
+            }
+        }
+
         for (record in collectedEvents) {
-            // Keep pre-interval transitions to establish which apps were already
-            // foreground at startTimeMillis, but never count time before start.
             if (record.timestamp > endTimeMillis) continue
             val timestamp = record.timestamp.coerceIn(startTimeMillis, endTimeMillis)
+
+            // A locked or non-interactive device cannot accrue app foreground
+            // time. These are global events and may not have a package name.
+            if (record.type == UsageEvents.Event.SCREEN_NON_INTERACTIVE ||
+                record.type == UsageEvents.Event.KEYGUARD_SHOWN ||
+                record.type == UsageEvents.Event.DEVICE_SHUTDOWN
+            ) {
+                closeAllPackages(timestamp)
+                continue
+            }
+
+            val packageName = record.packageName ?: continue
 
             if (hasActivityLifecycleEvents) {
                 val activity = record.className ?: PACKAGE_ACTIVITY
                 when (record.type) {
                     UsageEvents.Event.ACTIVITY_RESUMED -> {
-                        val activities = activeActivities.getOrPut(record.packageName) {
+                        val activities = activeActivities.getOrPut(packageName) {
                             mutableSetOf()
                         }
-                        if (activities.add(activity) &&
-                            record.packageName !in activeSince
-                        ) {
-                            activeSince[record.packageName] = timestamp
+                        if (activities.add(activity) && packageName !in activeSince) {
+                            activeSince[packageName] = timestamp
                         }
                     }
 
                     UsageEvents.Event.ACTIVITY_PAUSED,
                     UsageEvents.Event.ACTIVITY_STOPPED -> {
-                        val activities = activeActivities[record.packageName]
+                        val activities = activeActivities[packageName]
                         activities?.remove(activity)
                         if (activities.isNullOrEmpty()) {
-                            closePackage(record.packageName, timestamp)
+                            closePackage(packageName, timestamp)
                         }
                     }
                 }
             } else {
                 when (record.type) {
                     UsageEvents.Event.MOVE_TO_FOREGROUND -> {
-                        if (record.packageName !in activeSince) {
-                            activeSince[record.packageName] = timestamp
+                        if (packageName !in activeSince) {
+                            activeSince[packageName] = timestamp
                         }
                     }
 
                     UsageEvents.Event.MOVE_TO_BACKGROUND -> {
-                        closePackage(record.packageName, timestamp)
+                        closePackage(packageName, timestamp)
                     }
                 }
             }
         }
 
-        activeSince.keys.toList().forEach { packageName ->
-            closePackage(packageName, endTimeMillis)
-        }
-
+        closeAllPackages(endTimeMillis)
         return totals.filterValues { it > 0L }
     }
 
     private data class RecordedEvent(
-        val packageName: String,
+        val packageName: String?,
         val className: String?,
         val timestamp: Long,
         val type: Int
