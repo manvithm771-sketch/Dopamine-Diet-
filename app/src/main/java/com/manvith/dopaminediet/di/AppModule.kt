@@ -12,8 +12,8 @@ import com.manvith.dopaminediet.domain.appblocking.repository.AppBlockingReposit
 import com.manvith.dopaminediet.domain.applimits.repository.AppLimitRepository
 import com.manvith.dopaminediet.domain.appblocking.repository.InstalledAppsRepository
 import com.manvith.dopaminediet.domain.shortform.repository.ReelsCounterRepository
-import com.manvith.dopaminediet.domain.reelsblocking.repository.ReelsBlockingRepository
-import com.manvith.dopaminediet.domain.shortsblocking.repository.ShortsBlockingRepository
+import com.manvith.dopaminediet.domain.shortformblocking.reels.repository.ReelsBlockingRepository
+import com.manvith.dopaminediet.domain.shortformblocking.shorts.repository.ShortsBlockingRepository
 import com.manvith.dopaminediet.domain.screentime.repository.ScreenTimeRepository
 import com.manvith.dopaminediet.domain.websiteblocking.repository.WebsiteBlockingRepository
 import dagger.Binds
