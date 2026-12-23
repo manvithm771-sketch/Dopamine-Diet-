@@ -31,7 +31,7 @@ class ReelsBlockingViewModel @Inject constructor(
                 uiState.value.settings.copy(
                     isEnabled = enabled,
                     protectedPlatforms = if (enabled) {
-                        setOf(ReelPlatform.INSTAGRAM, ReelPlatform.FACEBOOK)
+                        setOf(ReelPlatform.INSTAGRAM)
                     } else {
                         emptySet()
                     }
