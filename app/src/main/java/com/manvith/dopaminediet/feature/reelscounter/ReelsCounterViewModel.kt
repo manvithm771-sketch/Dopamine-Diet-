@@ -10,7 +10,7 @@ import com.manvith.dopaminediet.domain.reelscounter.usecase.GetReelsCountUseCase
 import com.manvith.dopaminediet.domain.reelscounter.usecase.ObserveReelsCountUseCase
 import com.manvith.dopaminediet.domain.reelscounter.usecase.ResetReelsCountUseCase
 import com.manvith.dopaminediet.domain.reelscounter.usecase.ObserveWeeklyReelsCountUseCase
-import com.manvith.dopaminediet.platform.reelscounter.ReelsDetectionAccessibilityService
+import com.manvith.dopaminediet.platform.shortform.ReelsDetectionAccessibilityService
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
