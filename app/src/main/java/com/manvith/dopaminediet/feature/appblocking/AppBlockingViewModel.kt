@@ -90,9 +90,14 @@ class AppBlockingViewModel @Inject constructor(
         _uiState.update { it.copy(isAccessibilityServiceEnabled = enabled) }
     }
 
-    fun updateSelectedApp(packageName: String, isBlocked: Boolean) {
+    fun updateSelectedApp(
+        packageName: String,
+        isBlocked: Boolean,
+        durationMillis: Long?
+    ) {
         viewModelScope.launch {
-            runCatching { setAppBlocked(packageName, isBlocked) }
+            val expiresAtMillis = durationMillis?.let { System.currentTimeMillis() + it }
+            runCatching { setAppBlocked(packageName, isBlocked, expiresAtMillis) }
                 .onFailure { error ->
                     _uiState.update {
                         it.copy(errorMessage = error.message ?: "Unable to save this selection.")
