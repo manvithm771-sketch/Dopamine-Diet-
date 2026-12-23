@@ -4,26 +4,36 @@ import android.graphics.Rect
 import android.view.accessibility.AccessibilityNodeInfo
 
 /**
- * Identifies YouTube's Shorts viewer without classifying ordinary watch pages.
+ * Identifies the dedicated YouTube Shorts viewer from its accessibility hierarchy.
  *
- * YouTube has changed the accessibility labels and view hierarchy between releases.
- * Prefer the dedicated Shorts player containers when exposed; otherwise require a
- * Shorts marker together with multiple vertically arranged viewer actions.
+ * Prefer YouTube's Shorts/Reel-specific container IDs. When those IDs are not
+ * exported by a YouTube release, require a Shorts/Reel marker plus a vertical
+ * stack of viewer actions. Ordinary watch pages expose like/comment/share too,
+ * so those actions alone are deliberately insufficient.
  */
 internal object ShortsScreenClassifier {
-    private const val MAX_DEPTH = 28
-    private const val MAX_NODES = 900
+    private const val MAX_DEPTH = 32
+    private const val MAX_NODES = 1_200
 
     private val strongContainerTokens = listOf(
         "reel_recycler",
         "reel_player_page_container",
         "shorts_player",
-        "shorts_reel_player"
+        "shorts_reel_player",
+        "shorts_container",
+        "shorts_view_pager",
+        "shorts_player_page_container"
+    )
+
+    private val shortFormResourceTokens = listOf(
+        "shorts",
+        "reel_recycler",
+        "reel_player"
     )
 
     fun isShortsViewer(root: AccessibilityNodeInfo?): Boolean {
         root ?: return false
-        val screen = rootBounds(root)
+        val screen = Rect().also(root::getBoundsInScreen)
         if (screen.isEmpty) {
             root.recycle()
             return false
@@ -48,7 +58,10 @@ internal object ShortsScreenClassifier {
             if (strongContainerTokens.any(resourceId::contains)) {
                 strongShortsContainer = true
             }
-            if (resourceId.contains("shorts") || description == "shorts") {
+            if (shortFormResourceTokens.any(resourceId::contains) ||
+                description == "shorts" ||
+                description == "youtube shorts"
+            ) {
                 shortsMarker = true
             }
 
@@ -66,10 +79,10 @@ internal object ShortsScreenClassifier {
                 val bounds = Rect()
                 node.getBoundsInScreen(bounds)
                 val rightSide = bounds.centerX() >=
-                    screen.left + screen.width() * 0.58f
-                val withinViewer = bounds.centerY() in
-                    (screen.top + screen.height() * 0.10f).toInt()..
-                    (screen.top + screen.height() * 0.94f).toInt()
+                    screen.left + screen.width() * 0.56f
+                val withinViewer = bounds.centerY() >=
+                    screen.top + screen.height() * 0.08f &&
+                    bounds.centerY() <= screen.bottom - screen.height() * 0.04f
                 if (!bounds.isEmpty && rightSide && withinViewer) {
                     actionCenters += action to bounds.centerY()
                 }
@@ -88,8 +101,6 @@ internal object ShortsScreenClassifier {
 
         return try {
             visit(root, 0)
-
-            // These IDs identify the dedicated Shorts player, not the general watch UI.
             if (strongShortsContainer) return true
             if (!shortsMarker) return false
 
@@ -97,14 +108,11 @@ internal object ShortsScreenClassifier {
             distinctActions.size >= 2 && distinctActions.any { first ->
                 distinctActions.any { second ->
                     first.first != second.first &&
-                        kotlin.math.abs(first.second - second.second) >= screen.height() * 0.06f
+                        kotlin.math.abs(first.second - second.second) >= screen.height() * 0.055f
                 }
             }
         } finally {
             root.recycle()
         }
     }
-
-    private fun rootBounds(root: AccessibilityNodeInfo): Rect =
-        Rect().also(root::getBoundsInScreen)
 }
