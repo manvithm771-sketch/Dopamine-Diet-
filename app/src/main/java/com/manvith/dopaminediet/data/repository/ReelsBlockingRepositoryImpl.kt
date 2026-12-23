@@ -5,7 +5,7 @@ import com.manvith.dopaminediet.data.local.datastore.PreferencesKeys
 import com.manvith.dopaminediet.data.local.datastore.UserPreferencesDataStore
 import com.manvith.dopaminediet.domain.reelsblocking.model.ReelsBlockingSettings
 import com.manvith.dopaminediet.domain.reelsblocking.repository.ReelsBlockingRepository
-import com.manvith.dopaminediet.domain.reelscounter.model.ReelPlatform
+import com.manvith.dopaminediet.domain.shortform.model.ReelPlatform
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
