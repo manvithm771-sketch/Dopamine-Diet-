@@ -3,8 +3,8 @@ package com.manvith.dopaminediet.data.repository
 import androidx.datastore.preferences.core.edit
 import com.manvith.dopaminediet.data.local.datastore.PreferencesKeys
 import com.manvith.dopaminediet.data.local.datastore.UserPreferencesDataStore
-import com.manvith.dopaminediet.domain.reelsblocking.model.ReelsBlockingSettings
-import com.manvith.dopaminediet.domain.reelsblocking.repository.ReelsBlockingRepository
+import com.manvith.dopaminediet.domain.shortformblocking.reels.model.ReelsBlockingSettings
+import com.manvith.dopaminediet.domain.shortformblocking.reels.repository.ReelsBlockingRepository
 import com.manvith.dopaminediet.domain.shortform.model.ReelPlatform
 import javax.inject.Inject
 import javax.inject.Singleton
