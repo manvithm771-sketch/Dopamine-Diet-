@@ -1,4 +1,4 @@
-package com.manvith.dopaminediet.feature.settings.presentation
+package com.manvith.dopaminediet.ui.dashboard.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
