@@ -61,9 +61,9 @@ class ScreenTimeRepositoryImpl @Inject constructor(
 
         // Replace the date's snapshot so apps that no longer have usage cannot
         // survive as stale rows from an earlier refresh.
-        appUsageDao.deleteForDay(startMillis)
-        appUsageDao.upsertAll(
-            apps.map { app ->
+        appUsageDao.replaceForDay(
+            dateStartMillis = startMillis,
+            usages = apps.map { app ->
                 AppUsageEntity(
                     dateStartMillis = startMillis,
                     packageName = app.packageName,
