@@ -30,37 +30,16 @@ class ScreenTimeRepositoryImpl @Inject constructor(
             "End time must not be earlier than start time."
         }
 
-        // Completed days are immutable for normal usage reporting. Reuse their
-        // stored per-app snapshot instead of repeatedly querying Android.
-        if (isCompletedDay(endMillis)) {
-            val cachedDay = dailyUsageDao.getRange(startMillis, endMillis)
-                .firstOrNull { it.dateStartMillis == startMillis }
-
-            if (cachedDay != null) {
-                val cachedApps = appUsageDao.getForDay(startMillis).map { entity ->
-                    AppUsage(
-                        packageName = entity.packageName,
-                        appName = entity.appName,
-                        foregroundTimeMillis = entity.foregroundTimeMillis
-                    )
-                }
-                return ScreenTimeSummary(
-                    dateStartMillis = startMillis,
-                    totalForegroundTimeMillis = cachedDay.totalForegroundTimeMillis,
-                    apps = cachedApps
-                )
-            }
-        }
-
-        // Today is always recalculated from fresh UsageEvents. Completed days
-        // without a cache are populated from Android's daily usage aggregates.
+        // Re-query every requested day. Historical snapshots can otherwise
+        // preserve a bad first reading indefinitely and make the weekly chart
+        // disagree with Android's current usage history.
         val apps = dataSource.queryUsage(startMillis, endMillis).map { usage ->
             usage.toDomain(dataSource.resolveAppName(usage.packageName))
         }
         val total = apps.sumOf { it.foregroundTimeMillis }
 
-        // Replace the date's snapshot so apps that no longer have usage cannot
-        // survive as stale rows from an earlier refresh.
+        // Replace the date's snapshot atomically so apps absent from the latest
+        // Android result cannot remain as stale rows.
         appUsageDao.replaceForDay(
             dateStartMillis = startMillis,
             usages = apps.map { app ->
@@ -85,15 +64,5 @@ class ScreenTimeRepositoryImpl @Inject constructor(
             totalForegroundTimeMillis = total,
             apps = apps
         )
-    }
-
-    private fun isCompletedDay(endMillis: Long): Boolean {
-        val todayStart = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }.timeInMillis
-        return endMillis <= todayStart
     }
 }
