@@ -2,6 +2,7 @@ package com.manvith.dopaminediet.data.local.database.dao
 
 import androidx.room.Dao
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Upsert
 import com.manvith.dopaminediet.data.local.database.entity.AppUsageEntity
 import kotlinx.coroutines.flow.Flow
@@ -19,4 +20,10 @@ interface AppUsageDao {
 
     @Query("DELETE FROM app_usage WHERE dateStartMillis = :dateStartMillis")
     suspend fun deleteForDay(dateStartMillis: Long)
+
+    @Transaction
+    suspend fun replaceForDay(dateStartMillis: Long, usages: List<AppUsageEntity>) {
+        deleteForDay(dateStartMillis)
+        if (usages.isNotEmpty()) upsertAll(usages)
+    }
 }
