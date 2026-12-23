@@ -6,7 +6,11 @@ import javax.inject.Inject
 class SetAppBlockedUseCase @Inject constructor(
     private val repository: AppBlockingRepository
 ) {
-    suspend operator fun invoke(packageName: String, isBlocked: Boolean) {
-        repository.setAppBlocked(packageName, isBlocked)
+    suspend operator fun invoke(
+        packageName: String,
+        isBlocked: Boolean,
+        expiresAtMillis: Long? = null
+    ) {
+        repository.setAppBlocked(packageName, isBlocked, expiresAtMillis)
     }
 }
