@@ -27,7 +27,7 @@ class ShortformAccessibilityService : AccessibilityService() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    private val eventThrottler = ShortformDetection(MIN_RECORD_INTERVAL_MS)
+    private val eventThrottler = ShortformDetector(MIN_RECORD_INTERVAL_MS)
 
     override fun onServiceConnected() {
         super.onServiceConnected()
