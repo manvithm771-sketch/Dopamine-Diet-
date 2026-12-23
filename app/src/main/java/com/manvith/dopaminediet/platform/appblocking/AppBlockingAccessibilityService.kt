@@ -16,8 +16,9 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import com.manvith.dopaminediet.domain.appblocking.usecase.GetBlockedAppsUseCase
 import com.manvith.dopaminediet.domain.appblocking.usecase.ObserveBlockedAppsUseCase
-import com.manvith.dopaminediet.domain.reelsblocking.usecase.GetReelsBlockingSettingsUseCase
-import com.manvith.dopaminediet.domain.shortsblocking.usecase.GetShortsBlockingSettingsUseCase
+import com.manvith.dopaminediet.platform.applimits.AppLimitEnforcer
+import com.manvith.dopaminediet.platform.shortformblocking.ReelsBlocker
+import com.manvith.dopaminediet.platform.shortformblocking.ShortsBlocker
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -31,10 +32,9 @@ import kotlinx.coroutines.launch
 class AppBlockingAccessibilityService : AccessibilityService() {
     @Inject lateinit var observeBlockedApps: ObserveBlockedAppsUseCase
     @Inject lateinit var getBlockedApps: GetBlockedAppsUseCase
-    @Inject lateinit var getAppLimits: GetAppLimitsUseCase
-    @Inject lateinit var getReelsBlockingSettings: GetReelsBlockingSettingsUseCase
-    @Inject lateinit var getShortsBlockingSettings: GetShortsBlockingSettingsUseCase
-    @Inject lateinit var screenTimeDataSource: ScreenTimeDataSource
+    @Inject lateinit var appLimitEnforcer: AppLimitEnforcer
+    @Inject lateinit var reelsBlocker: ReelsBlocker
+    @Inject lateinit var shortsBlocker: ShortsBlocker
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     @Volatile private var blockedPackages: Set<String> = emptySet()
@@ -258,13 +258,9 @@ class AppBlockingAccessibilityService : AccessibilityService() {
             try {
                 val enabled = runCatching {
                     if (platform == "reels") {
-                        getReelsBlockingSettings().let { settings ->
-                            settings.isEnabled && settings.protectedPlatforms.any {
-                                it.packageName == packageName
-                            }
-                        }
+                        reelsBlocker.shouldBlock(packageName)
                     } else {
-                        getShortsBlockingSettings().isEnabled
+                        shortsBlocker.shouldBlock(packageName)
                     }
                 }.getOrDefault(false)
 
