@@ -34,7 +34,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val SettingsBackground = Color(0xFF080808)
+private val SettingsBackground = Color(0xFF000000)
 private val SettingsPanel = Color(0xFF1D1D1F)
 private val SettingsDividerColor = Color(0xFF383838)
 private val SettingsPrimaryText = Color(0xFFF5F5F5)
