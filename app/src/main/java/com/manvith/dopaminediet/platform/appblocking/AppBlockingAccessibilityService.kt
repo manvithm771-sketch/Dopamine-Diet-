@@ -190,7 +190,7 @@ class AppBlockingAccessibilityService : AccessibilityService() {
             }
 
             YOUTUBE_PACKAGE -> {
-                if (!ShortsScreenClassifier.isShortsViewer(rootInActiveWindow)) return false
+                if (!ShortsScreenClassifier.isShortsViewer(rootInActiveWindow, event.source)) return false
                 SHORTFORM_SHORTS
             }
 
