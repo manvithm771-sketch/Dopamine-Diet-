@@ -14,5 +14,5 @@ object PermissionConstants {
     const val ACCESSIBILITY_SERVICE_APP_BLOCKING =
         "com.manvith.dopaminediet.platform.appblocking.AppBlockingAccessibilityService"
     const val ACCESSIBILITY_SERVICE_REELS_COUNTER =
-        "com.manvith.dopaminediet.platform.reelscounter.ReelsDetectionAccessibilityService"
+        "com.manvith.dopaminediet.platform.shortform.ReelsDetectionAccessibilityService"
 }
