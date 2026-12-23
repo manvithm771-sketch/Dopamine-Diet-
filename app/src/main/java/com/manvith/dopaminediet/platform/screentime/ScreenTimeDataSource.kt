@@ -81,33 +81,36 @@ class ScreenTimeDataSource @Inject constructor(
         startMillis: Long,
         endMillis: Long
     ): List<PlatformAppUsage> {
-        val lookbackStart = (startMillis - LOOKBACK_MILLIS).coerceAtLeast(0L)
-        val eventUsage = runCatching {
-            sessionCalculator.calculate(
-                usageStatsManager.queryEvents(lookbackStart, endMillis),
+        // Daily aggregates are the primary source for historical dates. Unlike
+        // UsageEvents, they do not require reconstructing every foreground
+        // transition and are the appropriate API for a 30-day history window.
+        val aggregateUsage = runCatching {
+            usageStatsManager.queryUsageStats(
+                UsageStatsManager.INTERVAL_DAILY,
                 startMillis,
                 endMillis
-            )
+            ).orEmpty()
+                .asSequence()
+                .filter { it.totalTimeInForeground > 0L }
+                .groupBy { it.packageName }
+                .mapValues { (_, entries) ->
+                    entries.sumOf { it.totalTimeInForeground }
+                }
         }.getOrDefault(emptyMap())
 
-        // UsageEvents gives per-app session boundaries and exact interval
-        // clipping. Android's daily aggregate is retained as a fallback for
-        // devices/older dates where event history is unavailable.
-        val usage = if (eventUsage.isNotEmpty()) {
-            eventUsage
+        // Some Android builds return no daily aggregate for an interval even
+        // when event records exist. Use events only as a fallback, not as the
+        // primary source for dates that may be outside event retention.
+        val usage = if (aggregateUsage.isNotEmpty()) {
+            aggregateUsage
         } else {
+            val lookbackStart = (startMillis - LOOKBACK_MILLIS).coerceAtLeast(0L)
             runCatching {
-                usageStatsManager.queryUsageStats(
-                    UsageStatsManager.INTERVAL_DAILY,
+                sessionCalculator.calculate(
+                    usageStatsManager.queryEvents(lookbackStart, endMillis),
                     startMillis,
                     endMillis
-                ).orEmpty()
-                    .asSequence()
-                    .filter { it.totalTimeInForeground > 0L }
-                    .groupBy { it.packageName }
-                    .mapValues { (_, entries) ->
-                        entries.sumOf { it.totalTimeInForeground }
-                    }
+                )
             }.getOrDefault(emptyMap())
         }
 
