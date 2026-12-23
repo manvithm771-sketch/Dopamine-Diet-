@@ -18,7 +18,7 @@
             <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
             <meta-data android:name="android.accessibilityservice" android:resource="@xml/app_blocking_accessibility_service" />
         </service>
-        <service android:name=".platform.shortform.ReelsDetectionAccessibilityService"
+        <service android:name=".platform.shortform.ShortformAccessibilityService"
             android:exported="true"
             android:label="Dopamine Diet Reels Counter"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
