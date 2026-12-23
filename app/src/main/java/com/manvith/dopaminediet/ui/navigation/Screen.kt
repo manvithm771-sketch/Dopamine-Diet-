@@ -11,6 +11,7 @@ object Screen {
     val ReelsBlocking = Destination("reels_blocking")
     val ShortsBlocking = Destination("shorts_blocking")
     val ScreenTime = Destination("screen_time")
+    val AllAppsScreenTime = Destination("screen_time_all_apps")
     val AppBlocking = Destination("app_blocking")
     val AppLimits = Destination("app_limits")
     val WebsiteBlocking = Destination("website_blocking")
