@@ -1,6 +1,6 @@
 package com.manvith.dopaminediet.platform.shortform
 
-import com.manvith.dopaminediet.domain.reelscounter.model.ReelPlatform
+import com.manvith.dopaminediet.domain.shortform.model.ReelPlatform
 
 /**
  * Suppresses duplicate accessibility callbacks and limits how frequently a
