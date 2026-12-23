@@ -6,8 +6,12 @@ import com.manvith.dopaminediet.data.local.datastore.UserPreferencesDataStore
 import com.manvith.dopaminediet.domain.appblocking.repository.AppBlockingRepository
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 
 @Singleton
@@ -16,30 +20,32 @@ class AppBlockingRepositoryImpl @Inject constructor(
 ) : AppBlockingRepository {
 
     override fun observeBlockedPackages(): Flow<Set<String>> =
-        preferences.appBlocking.data.map { values ->
-            val now = System.currentTimeMillis()
-            val legacyPermanentRules =
-                values[PreferencesKeys.BLOCKED_PACKAGE_NAMES].orEmpty()
-            val persistedRules = values[PreferencesKeys.APP_BLOCK_RULES].orEmpty()
-                .mapNotNull(::decodeRule)
-                .filter { (_, expiry) -> expiry == null || expiry > now }
-                .map { (packageName, _) -> packageName }
-                .toSet()
-            legacyPermanentRules + persistedRules
-        }
+        combine(
+            preferences.appBlocking.data,
+            flow {
+                while (true) {
+                    emit(Unit)
+                    delay(RULE_EXPIRY_CHECK_INTERVAL_MS)
+                }
+            }
+        ) { values, _ ->
+            activePackages(values)
+        }.distinctUntilChanged()
 
     override suspend fun getBlockedPackages(): Set<String> =
-        preferences.appBlocking.data.first().let { values ->
-            val now = System.currentTimeMillis()
-            val legacyPermanentRules =
-                values[PreferencesKeys.BLOCKED_PACKAGE_NAMES].orEmpty()
-            val persistedRules = values[PreferencesKeys.APP_BLOCK_RULES].orEmpty()
-                .mapNotNull(::decodeRule)
-                .filter { (_, expiry) -> expiry == null || expiry > now }
-                .map { (packageName, _) -> packageName }
-                .toSet()
-            legacyPermanentRules + persistedRules
-        }
+        activePackages(preferences.appBlocking.data.first())
+
+    private fun activePackages(values: androidx.datastore.preferences.core.Preferences): Set<String> {
+        val now = System.currentTimeMillis()
+        val legacyPermanentRules =
+            values[PreferencesKeys.BLOCKED_PACKAGE_NAMES].orEmpty()
+        val persistedRules = values[PreferencesKeys.APP_BLOCK_RULES].orEmpty()
+            .mapNotNull(::decodeRule)
+            .filter { (_, expiry) -> expiry == null || expiry > now }
+            .map { (packageName, _) -> packageName }
+            .toSet()
+        return legacyPermanentRules + persistedRules
+    }
 
     override suspend fun isKeepBlockingSetupCompleted(): Boolean =
         preferences.appBlocking.data.first()[PreferencesKeys.KEEP_APP_BLOCKING_ACTIVE_SETUP_COMPLETED] ?: false
@@ -100,5 +106,6 @@ class AppBlockingRepositoryImpl @Inject constructor(
 
     private companion object {
         const val PERMANENT_RULE_TOKEN = "permanent"
+        const val RULE_EXPIRY_CHECK_INTERVAL_MS = 1_000L
     }
 }
