@@ -12,6 +12,7 @@ import android.view.accessibility.AccessibilityNodeInfo
  * so those actions alone are deliberately insufficient.
  */
 internal object ShortsScreenClassifier {
+    private const val YOUTUBE_PACKAGE = "com.google.android.youtube"
     private const val MAX_DEPTH = 32
     private const val MAX_NODES = 1_200
 
@@ -33,6 +34,15 @@ internal object ShortsScreenClassifier {
 
     fun isShortsViewer(root: AccessibilityNodeInfo?): Boolean {
         root ?: return false
+
+        // rootInActiveWindow can briefly refer to a system/overlay window while
+        // an AccessibilityEvent still carries YouTube as its event package.
+        // Never classify a non-YouTube root as a Shorts viewer.
+        if (root.packageName?.toString() != YOUTUBE_PACKAGE) {
+            root.recycle()
+            return false
+        }
+
         val screen = Rect().also(root::getBoundsInScreen)
         if (screen.isEmpty) {
             root.recycle()
