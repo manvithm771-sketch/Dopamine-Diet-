@@ -74,7 +74,7 @@ class ShortformAccessibilityService : AccessibilityService() {
 
                 // Window events help recognize the viewer on entry; they never count.
                 if (event.eventType != AccessibilityEvent.TYPE_VIEW_SCROLLED) {
-                    ShortsScreenClassifier.isShortsViewer(rootInActiveWindow)
+                    ShortsScreenClassifier.isShortsViewer(rootInActiveWindow, event.source)
                     return
                 }
 
