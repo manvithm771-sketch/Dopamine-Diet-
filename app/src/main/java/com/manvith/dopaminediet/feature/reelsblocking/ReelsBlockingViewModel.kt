@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.manvith.dopaminediet.domain.reelsblocking.usecase.ObserveReelsBlockingSettingsUseCase
 import com.manvith.dopaminediet.domain.reelsblocking.usecase.UpdateReelsBlockingSettingsUseCase
-import com.manvith.dopaminediet.domain.reelscounter.model.ReelPlatform
+import com.manvith.dopaminediet.domain.shortform.model.ReelPlatform
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
