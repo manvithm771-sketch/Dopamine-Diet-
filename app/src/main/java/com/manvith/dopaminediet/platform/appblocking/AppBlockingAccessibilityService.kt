@@ -117,6 +117,16 @@ class AppBlockingAccessibilityService : AccessibilityService() {
             return
         }
 
+        // Returning to the launcher ends the previous enforcement session.
+        // This allows a later fresh launch attempt for the same blocked app
+        // to be intercepted again.
+        if (packageName == defaultLauncherPackage) {
+            lastEnforcedPackage = null
+            currentForegroundPackage = null
+            AppBlockingDiagnostics.record("Enforcement state reset; reason=launcher foreground")
+            return
+        }
+
         if (evaluateShortFormBlocking(packageName)) return
 
         val ignoredReason = ignoredPackageReason(packageName)
