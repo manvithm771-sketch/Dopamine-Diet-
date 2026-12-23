@@ -83,27 +83,6 @@ fun ScrollScreen(
         }
         item {
             DarkCard(Modifier.padding(horizontal = 16.dp)) {
-                Text("TODAY'S SHORT-FEED SCROLLS", color = MutedText, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(if (state.isLoading && summary == null) "—" else total.toString(), color = Color.White, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.width(8.dp))
-                    Text("detected scrolls", color = MutedText, modifier = Modifier.padding(bottom = 9.dp))
-                }
-                Text(
-                    if (state.isAccessibilityEnabled) "Activity detected from supported apps on this device."
-                    else "Turn on the Reels Counter accessibility service to start tracking.",
-                    color = MutedText, style = MaterialTheme.typography.bodySmall
-                )
-                if (!state.isAccessibilityEnabled) {
-                    Spacer(Modifier.height(8.dp))
-                    TextButton(onClick = viewModel::openAccessibilitySettings) { Text("Enable tracking", color = Accent) }
-                }
-                state.errorMessage?.let { Text(it, color = Color(0xFFFF9B9B), style = MaterialTheme.typography.bodySmall) }
-            }
-        }
-        item {
-            DarkCard(Modifier.padding(horizontal = 16.dp)) {
                 Text("YOUR BRAIN STATE", color = MutedText, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(10.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
