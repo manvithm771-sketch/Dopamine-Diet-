@@ -14,11 +14,11 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /**
- * Records a privacy-minimal estimate of short-form-feed scroll interactions.
+ * Detects Instagram Reels and YouTube Shorts independently.
  *
- * Accessibility scroll events do not prove that a Reel or Short was displayed.
- * This service therefore never labels an interaction as a verified video view.
- * It does not request or inspect the accessibility node tree.
+ * Instagram uses the observed Reels pager id and settled page indices, following
+ * Brain Rot's conservative IndexStrategy. YouTube requires Shorts-screen evidence
+ * before its separate throttled interaction strategy can record anything.
  */
 @AndroidEntryPoint
 class ShortformAccessibilityService : AccessibilityService() {
@@ -26,22 +26,45 @@ class ShortformAccessibilityService : AccessibilityService() {
     @Inject lateinit var repository: ReelsCounterRepository
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-
-    private val eventThrottler = ShortformDetector(MIN_RECORD_INTERVAL_MS)
+    private val detector = ShortformDetector(MIN_SHORTS_INTERVAL_MS)
 
     override fun onServiceConnected() {
         super.onServiceConnected()
-        eventThrottler.reset()
+        detector.reset()
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event?.eventType != AccessibilityEvent.TYPE_VIEW_SCROLLED) return
-
         val packageName = event.packageName?.toString() ?: return
-        val platform = ReelPlatform.fromPackageName(packageName) ?: return
         val now = SystemClock.elapsedRealtime()
 
-        if (!eventThrottler.shouldRecord(platform, event.eventTime, now)) return
+        val platform = when (packageName) {
+            INSTAGRAM_PACKAGE -> {
+                val source = event.source ?: return
+                val isReelsPager = try {
+                    source.viewIdResourceName == INSTAGRAM_REELS_PAGER_ID
+                } finally {
+                    source.recycle()
+                }
+                if (!isReelsPager) return
+                if (!detector.shouldRecordInstagram(
+                        fromIndex = event.fromIndex,
+                        toIndex = event.toIndex,
+                        itemCount = event.itemCount
+                    )
+                ) return
+                ReelPlatform.INSTAGRAM
+            }
+
+            YOUTUBE_PACKAGE -> {
+                if (!ShortsScreenClassifier.isShortsViewer(rootInActiveWindow)) return
+                if (!detector.shouldRecordShorts(event.eventTime, now)) return
+                ReelPlatform.YOUTUBE
+            }
+
+            // Facebook has no verified Reels pager context in this implementation.
+            else -> return
+        }
 
         serviceScope.launch {
             runCatching { repository.recordInteraction(platform) }
@@ -51,13 +74,16 @@ class ShortformAccessibilityService : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     override fun onDestroy() {
-        eventThrottler.reset()
+        detector.reset()
         serviceScope.cancel()
         super.onDestroy()
     }
 
     private companion object {
-        // Per-app throttling reduces duplicate callbacks without coupling apps.
-        const val MIN_RECORD_INTERVAL_MS = 900L
+        const val INSTAGRAM_PACKAGE = "com.instagram.android"
+        const val YOUTUBE_PACKAGE = "com.google.android.youtube"
+        const val INSTAGRAM_REELS_PAGER_ID =
+            "com.instagram.android:id/clips_viewer_view_pager"
+        const val MIN_SHORTS_INTERVAL_MS = 900L
     }
 }
