@@ -301,18 +301,16 @@ class AppBlockingAccessibilityService : AccessibilityService() {
     }
 
     private suspend fun evaluateForegroundPackage(packageName: String) {
-        val blockedSnapshot = if (blocklistLoaded) {
-            blockedPackages
-        } else {
-            runCatching { getBlockedApps() }.getOrElse { error ->
-                AppBlockingDiagnostics.record(
-                    "Decision=deferred; package=$packageName; reason=blocklist read failed: ${error.message}"
-                )
-                return
-            }.also {
-                blockedPackages = it
-                blocklistLoaded = true
-            }
+        // Refresh from DataStore on each foreground transition so an expired
+        // timed rule cannot remain active merely because the service cached it.
+        val blockedSnapshot = runCatching { getBlockedApps() }.getOrElse { error ->
+            AppBlockingDiagnostics.record(
+                "Decision=deferred; package=$packageName; reason=blocklist read failed: ${error.message}"
+            )
+            return
+        }.also {
+            blockedPackages = it
+            blocklistLoaded = true
         }
 
         val limitReached = runCatching {
