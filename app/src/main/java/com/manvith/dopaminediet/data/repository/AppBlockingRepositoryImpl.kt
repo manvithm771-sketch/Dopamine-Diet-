@@ -14,13 +14,32 @@ import kotlinx.coroutines.flow.map
 class AppBlockingRepositoryImpl @Inject constructor(
     private val preferences: UserPreferencesDataStore
 ) : AppBlockingRepository {
+
     override fun observeBlockedPackages(): Flow<Set<String>> =
         preferences.appBlocking.data.map { values ->
-            values[PreferencesKeys.BLOCKED_PACKAGE_NAMES] ?: emptySet()
+            val now = System.currentTimeMillis()
+            val legacyPermanentRules =
+                values[PreferencesKeys.BLOCKED_PACKAGE_NAMES].orEmpty()
+            val persistedRules = values[PreferencesKeys.APP_BLOCK_RULES].orEmpty()
+                .mapNotNull(::decodeRule)
+                .filter { (_, expiry) -> expiry == null || expiry > now }
+                .map { (packageName, _) -> packageName }
+                .toSet()
+            legacyPermanentRules + persistedRules
         }
 
     override suspend fun getBlockedPackages(): Set<String> =
-        preferences.appBlocking.data.first()[PreferencesKeys.BLOCKED_PACKAGE_NAMES] ?: emptySet()
+        preferences.appBlocking.data.first().let { values ->
+            val now = System.currentTimeMillis()
+            val legacyPermanentRules =
+                values[PreferencesKeys.BLOCKED_PACKAGE_NAMES].orEmpty()
+            val persistedRules = values[PreferencesKeys.APP_BLOCK_RULES].orEmpty()
+                .mapNotNull(::decodeRule)
+                .filter { (_, expiry) -> expiry == null || expiry > now }
+                .map { (packageName, _) -> packageName }
+                .toSet()
+            legacyPermanentRules + persistedRules
+        }
 
     override suspend fun isKeepBlockingSetupCompleted(): Boolean =
         preferences.appBlocking.data.first()[PreferencesKeys.KEEP_APP_BLOCKING_ACTIVE_SETUP_COMPLETED] ?: false
@@ -31,11 +50,55 @@ class AppBlockingRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun setAppBlocked(packageName: String, isBlocked: Boolean) {
-        preferences.appBlocking.edit { values ->
-            val updated = (values[PreferencesKeys.BLOCKED_PACKAGE_NAMES] ?: emptySet()).toMutableSet()
-            if (isBlocked) updated.add(packageName) else updated.remove(packageName)
-            values[PreferencesKeys.BLOCKED_PACKAGE_NAMES] = updated
+    override suspend fun setAppBlocked(
+        packageName: String,
+        isBlocked: Boolean,
+        expiresAtMillis: Long?
+    ) {
+        require(packageName.isNotBlank()) { "Package name cannot be blank." }
+        require(expiresAtMillis == null || expiresAtMillis > System.currentTimeMillis()) {
+            "A timed block must expire in the future."
         }
+
+        preferences.appBlocking.edit { values ->
+            val legacy = values[PreferencesKeys.BLOCKED_PACKAGE_NAMES]
+                .orEmpty().toMutableSet()
+            val rules = values[PreferencesKeys.APP_BLOCK_RULES]
+                .orEmpty().toMutableSet()
+
+            // Remove any previous representation before writing the new rule.
+            legacy.remove(packageName)
+            rules.removeAll { decodeRule(it)?.first == packageName }
+            val now = System.currentTimeMillis()
+            rules.removeAll { encoded ->
+                val expiry = decodeRule(encoded)?.second
+                expiry != null && expiry <= now
+            }
+
+            if (isBlocked) {
+                val expiryToken = expiresAtMillis?.toString() ?: PERMANENT_RULE_TOKEN
+                rules.add("$packageName|$expiryToken")
+            }
+
+            values[PreferencesKeys.BLOCKED_PACKAGE_NAMES] = legacy
+            values[PreferencesKeys.APP_BLOCK_RULES] = rules
+        }
+    }
+
+    private fun decodeRule(encoded: String): Pair<String, Long?>? {
+        val separator = encoded.lastIndexOf('|')
+        if (separator <= 0 || separator == encoded.lastIndex) return null
+        val packageName = encoded.substring(0, separator)
+        val expiryToken = encoded.substring(separator + 1)
+        val expiry = if (expiryToken == PERMANENT_RULE_TOKEN) {
+            null
+        } else {
+            expiryToken.toLongOrNull() ?: return null
+        }
+        return packageName to expiry
+    }
+
+    private companion object {
+        const val PERMANENT_RULE_TOKEN = "permanent"
     }
 }
