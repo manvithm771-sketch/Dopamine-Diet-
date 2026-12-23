@@ -24,7 +24,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.manvith.dopaminediet.R
 import com.manvith.dopaminediet.domain.shortform.model.ReelPlatform
-import com.manvith.dopaminediet.domain.shortform.model.DailyReelCount
 import com.manvith.dopaminediet.feature.shortform.ReelsCounterViewModel
 import com.manvith.dopaminediet.feature.shortformblocking.ReelsBlockingViewModel
 import com.manvith.dopaminediet.feature.shortformblocking.ShortsBlockingViewModel
@@ -122,15 +121,6 @@ fun ScrollScreen(
         }
         item {
             DarkCard(Modifier.padding(horizontal = 16.dp)) {
-                Text("WEEKLY SCROLL ACTIVITY", color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(8.dp))
-                Text("Detected scroll interactions over the last seven days.", color = MutedText, style = MaterialTheme.typography.bodySmall)
-                Spacer(Modifier.height(14.dp))
-                WeeklyActivityChart(state.weeklyHistory)
-            }
-        }
-        item {
-            DarkCard(Modifier.padding(horizontal = 16.dp)) {
                 Text("PLATFORM ACTIVITY", color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(12.dp))
                 PlatformRow("Instagram", "com.instagram.android", summary?.counts?.get(ReelPlatform.INSTAGRAM) ?: 0)
@@ -188,39 +178,6 @@ fun ScrollScreen(
     }
 }
 
-
-@Composable
-private fun WeeklyActivityChart(history: List<DailyReelCount>) {
-    val maxCount = (history.maxOfOrNull { it.totalCount } ?: 0).coerceAtLeast(1)
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.Bottom
-    ) {
-        history.forEach { day ->
-            val ratio = day.totalCount.toFloat() / maxCount.toFloat()
-            Column(
-                modifier = Modifier.weight(1f),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text(day.totalCount.toString(), color = MutedText, style = MaterialTheme.typography.labelSmall)
-                Box(
-                    modifier = Modifier.fillMaxWidth().height(76.dp),
-                    contentAlignment = Alignment.BottomCenter
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(0.62f)
-                            .height((4f + ratio * 68f).dp)
-                            .background(Accent, RoundedCornerShape(topStart = 7.dp, topEnd = 7.dp))
-                    )
-                }
-                Text(day.dateKey.takeLast(2), color = MutedText, style = MaterialTheme.typography.labelSmall)
-            }
-        }
-    }
-}
 
 @Composable
 private fun DarkCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
