@@ -10,6 +10,7 @@ import javax.inject.Inject
 import com.manvith.dopaminediet.domain.appblocking.usecase.GetBlockedAppsUseCase
 import com.manvith.dopaminediet.platform.applimits.AppLimitEnforcer
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import androidx.activity.compose.setContent
@@ -23,6 +24,7 @@ class BlockedAppActivity : ComponentActivity() {
     @Inject lateinit var appLimitEnforcer: AppLimitEnforcer
 
     private var blockedPackageName: String = ""
+    private var ruleMonitorJob: Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -43,8 +45,9 @@ class BlockedAppActivity : ComponentActivity() {
     }
 
     private fun monitorRuleUntilReleased() {
+        ruleMonitorJob?.cancel()
         blockedPackageName = intent.getStringExtra(EXTRA_PACKAGE_NAME).orEmpty()
-        lifecycleScope.launch {
+        ruleMonitorJob = lifecycleScope.launch {
             while (isActive && !isFinishing) {
                 val stillBlocked = runCatching {
                     blockedPackageName in getBlockedApps() ||
@@ -52,7 +55,9 @@ class BlockedAppActivity : ComponentActivity() {
                 }.getOrDefault(true)
 
                 if (!stillBlocked) {
-                    finish()
+                    // Do not reveal the previously blocked app underneath this
+                    // Activity when a rule expires or is removed.
+                    returnToHome()
                     return@launch
                 }
                 delay(RULE_REFRESH_INTERVAL_MS)
