@@ -135,35 +135,12 @@ fun ScreenTimeScreen(
 
             else -> {
                 item {
-                    DarkPanel(horizontalPadding = 20.dp, verticalPadding = 22.dp) {
-                        Text(
-                            "TODAY'S SCREEN TIME",
-                            color = ScreenMuted,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            letterSpacing = 1.2.sp,
-                            modifier = Modifier.align(Alignment.CenterHorizontally)
-                        )
-                        Text(
-                            formatDuration(state.totalUsageMillis),
-                            color = ScreenText,
-                            fontSize = 37.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.align(Alignment.CenterHorizontally)
-                        )
-                        Text(
-                            "Your total device usage",
-                            color = ScreenMuted,
-                            fontSize = 12.sp,
-                            modifier = Modifier.align(Alignment.CenterHorizontally)
-                        )
-                    }
-                }
-
-                item { WeeklyUsageCard(history = state.history) }
-
-                item {
-                    Text("Most Used Apps", color = ScreenText, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "Apps Screen Time",
+                        color = ScreenText,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
 
                 if (state.mostUsedApps.isEmpty()) {
@@ -175,17 +152,6 @@ fun ScreenTimeScreen(
                 } else {
                     items(state.mostUsedApps, key = { it.packageName }) { app ->
                         AppUsageRow(app = app, totalUsageMillis = state.totalUsageMillis)
-                    }
-                }
-
-                item {
-                    DarkPanel {
-                        Text("App Management", color = ScreenText, fontWeight = FontWeight.SemiBold)
-                        ManagementRow(title = "App Blocking", subtitle = "Choose apps to block", symbol = "⬡", onClick = onOpenAppBlocking)
-                        androidx.compose.material3.HorizontalDivider(color = Color(0xFF353535))
-                        ManagementRow(title = "App Limits", subtitle = "Set daily time allowances", symbol = "◷", onClick = onOpenAppLimits)
-                        androidx.compose.material3.HorizontalDivider(color = Color(0xFF353535))
-                        ManagementRow(title = "Website Blocking", subtitle = "Manage blocked websites", symbol = "◎", onClick = onOpenWebsiteBlocking)
                     }
                 }
 
