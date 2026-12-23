@@ -3,7 +3,6 @@ package com.manvith.dopaminediet.feature.screentime
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.manvith.dopaminediet.domain.screentime.repository.ScreenTimeRepository
-import com.manvith.dopaminediet.domain.screentime.usecase.GetAppUsageUseCase
 import com.manvith.dopaminediet.domain.screentime.usecase.GetScreenTimeHistoryUseCase
 import com.manvith.dopaminediet.domain.screentime.usecase.GetTodayScreenTimeUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -17,7 +16,6 @@ import kotlinx.coroutines.launch
 class ScreenTimeViewModel @Inject constructor(
     private val repository: ScreenTimeRepository,
     private val getTodayScreenTime: GetTodayScreenTimeUseCase,
-    private val getAppUsage: GetAppUsageUseCase,
     private val getScreenTimeHistory: GetScreenTimeHistoryUseCase
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(ScreenTimeUiState())
@@ -31,22 +29,23 @@ class ScreenTimeViewModel @Inject constructor(
                 _uiState.value = ScreenTimeUiState(isLoading = false, hasUsageAccess = false)
                 return@launch
             }
+
             _uiState.value = _uiState.value.copy(
                 isLoading = true,
                 hasUsageAccess = true,
                 errorMessage = null
             )
+
             runCatching {
                 val today = getTodayScreenTime()
-                val apps = getAppUsage()
                 val history = getScreenTimeHistory()
-                Triple(today, apps, history)
-            }.onSuccess { (today, apps, history) ->
+                today to history
+            }.onSuccess { (today, history) ->
                 _uiState.value = ScreenTimeUiState(
                     isLoading = false,
                     hasUsageAccess = true,
                     totalUsageMillis = today.totalForegroundTimeMillis,
-                    mostUsedApps = apps,
+                    mostUsedApps = today.apps,
                     history = history
                 )
             }.onFailure { error ->
