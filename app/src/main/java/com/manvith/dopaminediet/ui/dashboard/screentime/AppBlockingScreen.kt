@@ -1,18 +1,17 @@
 package com.manvith.dopaminediet.ui.dashboard.screentime
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -39,15 +38,12 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.manvith.dopaminediet.domain.appblocking.model.InstalledApp
 import com.manvith.dopaminediet.feature.appblocking.AppBlockingViewModel
-import com.manvith.dopaminediet.platform.appblocking.AppBlockingDiagnostics
 
 @Composable
 fun AppBlockingScreen(
     viewModel: AppBlockingViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val diagnosticEntries by AppBlockingDiagnostics.entries.collectAsStateWithLifecycle()
-    var showDiagnostics by rememberSaveable { mutableStateOf(false) }
     var showKeepActiveSetup by rememberSaveable { mutableStateOf(true) }
     var showDurationMenu by rememberSaveable { mutableStateOf(false) }
     var selectedDuration by rememberSaveable { mutableStateOf("Permanent") }
@@ -170,53 +166,13 @@ fun AppBlockingScreen(
         }
 
         item {
-            Column {
-                Text(
-                    "${state.blockedPackageNames.size} apps selected",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("Debug diagnostics", style = MaterialTheme.typography.labelLarge)
-                    TextButton(onClick = { showDiagnostics = !showDiagnostics }) {
-                        Text(if (showDiagnostics) "Hide logs" else "Show logs")
-                    }
-                }
-            }
+            Text(
+                "${state.blockedPackageNames.size} apps selected",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary
+            )
         }
 
-        if (showDiagnostics) {
-            item {
-                Surface(
-                    modifier = Modifier.fillMaxWidth().height(150.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                            .padding(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        if (diagnosticEntries.isEmpty()) {
-                            Text(
-                                "No app-blocking events recorded yet.",
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        } else {
-                            diagnosticEntries.asReversed().forEach { entry ->
-                                Text(entry, style = MaterialTheme.typography.labelSmall)
-                            }
-                        }
-                    }
-                }
-            }
-        }
 
         when {
             state.isLoading -> item {
