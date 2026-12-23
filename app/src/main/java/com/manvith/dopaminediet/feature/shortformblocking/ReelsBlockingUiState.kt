@@ -1,6 +1,6 @@
 package com.manvith.dopaminediet.feature.shortformblocking
 
-import com.manvith.dopaminediet.domain.reelsblocking.model.ReelsBlockingSettings
+import com.manvith.dopaminediet.domain.shortformblocking.reels.model.ReelsBlockingSettings
 
 data class ReelsBlockingUiState(
     val settings: ReelsBlockingSettings = ReelsBlockingSettings(),
