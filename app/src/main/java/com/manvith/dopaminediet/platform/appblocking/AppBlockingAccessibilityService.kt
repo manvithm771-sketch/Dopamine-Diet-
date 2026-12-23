@@ -12,6 +12,7 @@ import com.manvith.dopaminediet.domain.appblocking.usecase.ObserveBlockedAppsUse
 import com.manvith.dopaminediet.platform.applimits.AppLimitEnforcer
 import com.manvith.dopaminediet.platform.shortformblocking.ReelsBlocker
 import com.manvith.dopaminediet.platform.shortformblocking.ShortsBlocker
+import com.manvith.dopaminediet.platform.shortform.ShortsScreenClassifier
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -136,7 +137,7 @@ class AppBlockingAccessibilityService : AccessibilityService() {
             return
         }
 
-        if (evaluateShortFormBlocking(packageName)) return
+        if (evaluateShortFormBlocking(packageName, event)) return
 
         val ignoredReason = ignoredPackageReason(packageName)
         if (ignoredReason != null) {
@@ -159,121 +160,43 @@ class AppBlockingAccessibilityService : AccessibilityService() {
 
 
     /**
-     * Detects the vertical short-video action rail rather than relying on the
-     * persistent "Reels"/"Shorts" navigation label. A candidate must expose the
-     * feed marker and at least two vertically separated action controls on the
-     * right side of the display (the layout shared by the short-video viewers).
-     *
-     * This is intentionally conservative: accessibility trees differ between
-     * app versions, so an uncertain screen is left usable instead of blocking
-     * an ordinary app screen.
+     * Only enforce when the accessibility tree identifies the actual short-form
+     * viewer. Instagram uses its known Reels pager resource ID; YouTube uses
+     * the dedicated Shorts screen classifier. Ordinary app screens are ignored.
      */
-    private fun evaluateShortFormBlocking(packageName: String): Boolean {
+    private fun evaluateShortFormBlocking(
+        packageName: String,
+        event: AccessibilityEvent
+    ): Boolean {
         val platform = when (packageName) {
-            "com.instagram.android", "com.facebook.katana" -> "reels"
-            "com.google.android.youtube" -> "shorts"
+            INSTAGRAM_PACKAGE -> {
+                if (event.eventType != AccessibilityEvent.TYPE_VIEW_SCROLLED) return false
+                val source = event.source ?: return false
+                val isReelsPager = try {
+                    source.viewIdResourceName == INSTAGRAM_REELS_PAGER_ID
+                } finally {
+                    source.recycle()
+                }
+                if (!isReelsPager) return false
+                SHORTFORM_REELS
+            }
+
+            YOUTUBE_PACKAGE -> {
+                if (!ShortsScreenClassifier.isShortsViewer(rootInActiveWindow)) return false
+                SHORTFORM_SHORTS
+            }
+
             else -> return false
         }
 
-        val root = runCatching { rootInActiveWindow }.getOrNull() ?: return false
-        val metrics = resources.displayMetrics
-        val screenWidth = metrics.widthPixels
-        val screenHeight = metrics.heightPixels
-        if (screenWidth <= 0 || screenHeight <= 0) {
-            root.recycle()
-            return false
-        }
-
-        var markerFound = false
-        val actionControls = mutableListOf<Pair<String, Rect>>()
-        var visitedNodes = 0
-
-        fun normalized(value: CharSequence?): String =
-            value?.toString()?.lowercase()?.replace(Regex("\\s+"), " ")?.trim().orEmpty()
-
-        fun collect(node: android.view.accessibility.AccessibilityNodeInfo, depth: Int) {
-            if (depth > 22 || visitedNodes >= 500) return
-            visitedNodes++
-
-            val text = normalized(node.text)
-            val description = normalized(node.contentDescription)
-            val resourceId = normalized(node.viewIdResourceName)
-            val searchable = listOf(text, description, resourceId).filter { it.isNotBlank() }
-
-            if (searchable.any { value ->
-                    if (platform == "reels") {
-                        value == "reels" || value == "reel" ||
-                            value.contains("/reels") || value.contains(":id/reels")
-                    } else {
-                        value == "shorts" || value == "short" ||
-                            value.contains("/shorts") || value.contains(":id/shorts")
-                    }
-                }
-            ) {
-                markerFound = true
-            }
-
-            val action = when {
-                searchable.any { Regex("\\blike(?:d)?\\b").containsMatchIn(it) } -> "like"
-                searchable.any { Regex("\\bcomments?\\b").containsMatchIn(it) } -> "comment"
-                searchable.any { Regex("\\bshare\\b").containsMatchIn(it) } -> "share"
-                searchable.any { Regex("\\b(dislike|not interested)\\b").containsMatchIn(it) } -> "dislike"
-                searchable.any { Regex("\\b(audio|original audio|sound)\\b").containsMatchIn(it) } -> "audio"
-                searchable.any { Regex("\\b(remix|subscribe|save)\\b").containsMatchIn(it) } -> "other"
-                else -> null
-            }
-
-            if (action != null && (node.isClickable || description.isNotBlank())) {
-                val bounds = Rect()
-                node.getBoundsInScreen(bounds)
-                val centerX = bounds.centerX()
-                val centerY = bounds.centerY()
-                // The short-video interaction rail is positioned on the right.
-                if (!bounds.isEmpty && centerX >= screenWidth * 0.62f &&
-                    centerY in (screenHeight * 0.12f)..(screenHeight * 0.92f)
-                ) {
-                    actionControls.add(action to bounds)
-                }
-            }
-
-            for (index in 0 until node.childCount) {
-                if (visitedNodes >= 500) break
-                val child = node.getChild(index) ?: continue
-                try {
-                    collect(child, depth + 1)
-                } finally {
-                    child.recycle()
-                }
-            }
-        }
-
-        try {
-            collect(root, 0)
-        } finally {
-            root.recycle()
-        }
-
-        if (!markerFound) return false
-
-        // Require two different action types at clearly separated vertical
-        // positions. A single navigation tab or isolated button cannot qualify.
-        val distinctActions = actionControls.distinctBy { it.first }
-        val hasVerticalRail = distinctActions.size >= 2 && distinctActions.any { first ->
-            distinctActions.any { second ->
-                first.first != second.first &&
-                    kotlin.math.abs(first.second.centerY() - second.second.centerY()) >= screenHeight * 0.07f
-            }
-        }
-        if (!hasVerticalRail) return false
-
-        if (!shortFormChecksInFlight.add(platform)) return false
+        if (!shortFormChecksInFlight.add(platform)) return true
         serviceScope.launch {
             try {
                 val enabled = runCatching {
-                    if (platform == "reels") {
-                        reelsBlocker.shouldBlock(packageName)
-                    } else {
-                        shortsBlocker.shouldBlock(packageName)
+                    when (platform) {
+                        SHORTFORM_REELS -> reelsBlocker.shouldBlock(packageName)
+                        SHORTFORM_SHORTS -> shortsBlocker.shouldBlock(packageName)
+                        else -> false
                     }
                 }.getOrDefault(false)
 
@@ -287,17 +210,29 @@ class AppBlockingAccessibilityService : AccessibilityService() {
                 lastBlockedAt[cooldownKey] = now
                 lastBlockedAt.entries.removeAll { now - it.value > COOLDOWN_RETENTION_MS }
                 AppBlockingDiagnostics.record(
-                    "Short-form feed blocked; type=$platform; package=$packageName; evidence=marker+right-side-action-rail"
+                    "Short-form feed blocked; type=$platform; package=$packageName; evidence=verified-viewer"
                 )
-                val result = runCatching { performGlobalAction(GLOBAL_ACTION_HOME) }
+
+                val blockIntent = Intent(this@AppBlockingAccessibilityService, BlockedAppActivity::class.java)
+                    .putExtra(BlockedAppActivity.EXTRA_PACKAGE_NAME, packageName)
+                    .putExtra(BlockedAppActivity.EXTRA_BLOCK_TYPE, platform)
+                    .addFlags(
+                        Intent.FLAG_ACTIVITY_NEW_TASK or
+                            Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                            Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    )
+                val result = runCatching {
+                    startActivity(blockIntent)
+                    true
+                }
                 AppBlockingDiagnostics.record(
-                    "Short-form block action; type=$platform; package=$packageName; success=${result.getOrNull() == true}; error=${result.exceptionOrNull()?.message}"
+                    "Short-form blocking page; type=$platform; package=$packageName; success=${result.getOrNull() == true}; error=${result.exceptionOrNull()?.message}"
                 )
             } finally {
                 shortFormChecksInFlight.remove(platform)
             }
         }
-        return false
+        return true
     }
 
     private suspend fun evaluateForegroundPackage(packageName: String) {
@@ -389,6 +324,11 @@ class AppBlockingAccessibilityService : AccessibilityService() {
     }
 
     companion object {
+        private const val INSTAGRAM_PACKAGE = "com.instagram.android"
+        private const val YOUTUBE_PACKAGE = "com.google.android.youtube"
+        private const val INSTAGRAM_REELS_PAGER_ID = "com.instagram.android:id/clips_viewer_view_pager"
+        private const val SHORTFORM_REELS = "reels"
+        private const val SHORTFORM_SHORTS = "shorts"
         private const val BLOCK_COOLDOWN_MS = 1_500L
         private const val COOLDOWN_RETENTION_MS = 60_000L
     }
