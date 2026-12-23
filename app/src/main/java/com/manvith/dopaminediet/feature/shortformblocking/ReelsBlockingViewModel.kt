@@ -2,8 +2,8 @@ package com.manvith.dopaminediet.feature.shortformblocking
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.manvith.dopaminediet.domain.reelsblocking.usecase.ObserveReelsBlockingSettingsUseCase
-import com.manvith.dopaminediet.domain.reelsblocking.usecase.UpdateReelsBlockingSettingsUseCase
+import com.manvith.dopaminediet.domain.shortformblocking.reels.usecase.ObserveReelsBlockingSettingsUseCase
+import com.manvith.dopaminediet.domain.shortformblocking.reels.usecase.UpdateReelsBlockingSettingsUseCase
 import com.manvith.dopaminediet.domain.shortform.model.ReelPlatform
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
