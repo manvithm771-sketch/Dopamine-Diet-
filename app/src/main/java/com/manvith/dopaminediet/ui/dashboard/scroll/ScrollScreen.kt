@@ -26,8 +26,8 @@ import com.manvith.dopaminediet.R
 import com.manvith.dopaminediet.domain.shortform.model.ReelPlatform
 import com.manvith.dopaminediet.domain.shortform.model.DailyReelCount
 import com.manvith.dopaminediet.feature.shortform.ReelsCounterViewModel
-import com.manvith.dopaminediet.feature.reelsblocking.ReelsBlockingViewModel
-import com.manvith.dopaminediet.feature.shortsblocking.ShortsBlockingViewModel
+import com.manvith.dopaminediet.feature.shortformblocking.ReelsBlockingViewModel
+import com.manvith.dopaminediet.feature.shortformblocking.ShortsBlockingViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
