@@ -21,6 +21,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -56,6 +58,8 @@ fun AppBlockingScreen(
     val diagnosticEntries by AppBlockingDiagnostics.entries.collectAsStateWithLifecycle()
     var showDiagnostics by rememberSaveable { mutableStateOf(false) }
     var showKeepActiveSetup by rememberSaveable { mutableStateOf(true) }
+    var showDurationMenu by rememberSaveable { mutableStateOf(false) }
+    var selectedDuration by rememberSaveable { mutableStateOf("Permanent") }
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
@@ -206,6 +210,36 @@ fun AppBlockingScreen(
         }
 
         item {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Block duration", style = MaterialTheme.typography.labelLarge)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { showDurationMenu = true }) {
+                        Text(selectedDuration)
+                    }
+                    DropdownMenu(
+                        expanded = showDurationMenu,
+                        onDismissRequest = { showDurationMenu = false }
+                    ) {
+                        listOf("Permanent", "15 minutes", "1 hour", "24 hours").forEach { option ->
+                            DropdownMenuItem(
+                                text = { Text(option) },
+                                onClick = {
+                                    selectedDuration = option
+                                    showDurationMenu = false
+                                }
+                            )
+                        }
+                    }
+                }
+                Text(
+                    "This duration applies when you turn an app's block switch on. Turning it off removes the block immediately.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        item {
             Column {
                 Text(
                     "${state.blockedPackageNames.size} apps selected",
@@ -269,7 +303,13 @@ fun AppBlockingScreen(
                     app = app,
                     selected = app.packageName in state.blockedPackageNames,
                     onSelectedChange = { selected ->
-                        viewModel.updateSelectedApp(app.packageName, selected)
+                        val durationMillis = when (selectedDuration) {
+                            "15 minutes" -> 15L * 60L * 1000L
+                            "1 hour" -> 60L * 60L * 1000L
+                            "24 hours" -> 24L * 60L * 60L * 1000L
+                            else -> null
+                        }
+                        viewModel.updateSelectedApp(app.packageName, selected, durationMillis)
                     }
                 )
             }
