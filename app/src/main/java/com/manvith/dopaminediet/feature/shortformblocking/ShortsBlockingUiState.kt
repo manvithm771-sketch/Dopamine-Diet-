@@ -1,6 +1,6 @@
 package com.manvith.dopaminediet.feature.shortformblocking
 
-import com.manvith.dopaminediet.domain.shortsblocking.model.ShortsBlockingSettings
+import com.manvith.dopaminediet.domain.shortformblocking.shorts.model.ShortsBlockingSettings
 
 data class ShortsBlockingUiState(
     val settings: ShortsBlockingSettings = ShortsBlockingSettings(),
