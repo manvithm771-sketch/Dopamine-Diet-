@@ -16,11 +16,8 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import com.manvith.dopaminediet.domain.appblocking.usecase.GetBlockedAppsUseCase
 import com.manvith.dopaminediet.domain.appblocking.usecase.ObserveBlockedAppsUseCase
-import com.manvith.dopaminediet.domain.applimits.usecase.GetAppLimitsUseCase
 import com.manvith.dopaminediet.domain.reelsblocking.usecase.GetReelsBlockingSettingsUseCase
 import com.manvith.dopaminediet.domain.shortsblocking.usecase.GetShortsBlockingSettingsUseCase
-import com.manvith.dopaminediet.platform.screentime.ScreenTimeDataSource
-import java.util.Calendar
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -296,26 +293,9 @@ class AppBlockingAccessibilityService : AccessibilityService() {
 
     private fun evaluateForegroundPackage(packageName: String, blocked: Set<String>) {
         serviceScope.launch {
-            val appLimit = runCatching {
-                getAppLimits().firstOrNull { it.packageName == packageName }
-            }.getOrNull()
-            val limitReached = if (appLimit == null || !screenTimeDataSource.hasUsageAccess()) {
-                false
-            } else {
-                val now = System.currentTimeMillis()
-                val midnight = Calendar.getInstance().apply {
-                    timeInMillis = now
-                    set(Calendar.HOUR_OF_DAY, 0)
-                    set(Calendar.MINUTE, 0)
-                    set(Calendar.SECOND, 0)
-                    set(Calendar.MILLISECOND, 0)
-                }.timeInMillis
-                val usedMillis = runCatching {
-                    screenTimeDataSource.queryUsage(midnight, now)
-                        .firstOrNull { it.packageName == packageName }?.foregroundTimeMillis ?: 0L
-                }.getOrDefault(0L)
-                usedMillis >= appLimit.limitSeconds * 1_000L
-            }
+            val limitReached = runCatching {
+                appLimitEnforcer.hasReachedLimit(packageName)
+            }.getOrDefault(false)
 
             if (limitReached) {
                 enforceBlock(packageName, "daily time limit reached")
