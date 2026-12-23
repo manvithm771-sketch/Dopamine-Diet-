@@ -1,4 +1,4 @@
-package com.manvith.dopaminediet.feature.scroll.presentation
+package com.manvith.dopaminediet.ui.dashboard.scroll
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
