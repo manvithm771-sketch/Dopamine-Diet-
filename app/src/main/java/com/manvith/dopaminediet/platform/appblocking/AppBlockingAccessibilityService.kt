@@ -112,7 +112,8 @@ class AppBlockingAccessibilityService : AccessibilityService() {
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
             event.eventType != AccessibilityEvent.TYPE_WINDOWS_CHANGED &&
             event.eventType != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED &&
-            event.eventType != AccessibilityEvent.TYPE_VIEW_SCROLLED
+            event.eventType != AccessibilityEvent.TYPE_VIEW_SCROLLED &&
+            event.eventType != AccessibilityEvent.TYPE_VIEW_SELECTED
         ) {
             AppBlockingDiagnostics.record(
                 "Decision=ignored; reason=unsupported event type ${event.eventType}"
@@ -170,14 +171,21 @@ class AppBlockingAccessibilityService : AccessibilityService() {
     ): Boolean {
         val platform = when (packageName) {
             INSTAGRAM_PACKAGE -> {
-                if (event.eventType != AccessibilityEvent.TYPE_VIEW_SCROLLED) return false
+                // Brain Rot's detector distinguishes the selected Reels tab from
+                // ordinary Instagram screens, and the actual Reels pager from
+                // unrelated scroll containers. The pager may remain in the tree
+                // while another tab is visible, so tree presence alone is not proof.
                 val source = event.source ?: return false
-                val isReelsPager = try {
-                    source.viewIdResourceName == INSTAGRAM_REELS_PAGER_ID
+                val sourceId = try {
+                    source.viewIdResourceName
                 } finally {
                     source.recycle()
                 }
-                if (!isReelsPager) return false
+                val enteredReels = event.eventType == AccessibilityEvent.TYPE_VIEW_SELECTED &&
+                    sourceId == INSTAGRAM_REELS_TAB_ID
+                val movedInsideReels = event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED &&
+                    sourceId == INSTAGRAM_REELS_PAGER_ID
+                if (!enteredReels && !movedInsideReels) return false
                 SHORTFORM_REELS
             }
 
@@ -325,6 +333,7 @@ class AppBlockingAccessibilityService : AccessibilityService() {
         private const val INSTAGRAM_PACKAGE = "com.instagram.android"
         private const val YOUTUBE_PACKAGE = "com.google.android.youtube"
         private const val INSTAGRAM_REELS_PAGER_ID = "com.instagram.android:id/clips_viewer_view_pager"
+        private const val INSTAGRAM_REELS_TAB_ID = "com.instagram.android:id/clips_tab"
         private const val SHORTFORM_REELS = "reels"
         private const val SHORTFORM_SHORTS = "shorts"
         private const val BLOCK_COOLDOWN_MS = 1_500L
