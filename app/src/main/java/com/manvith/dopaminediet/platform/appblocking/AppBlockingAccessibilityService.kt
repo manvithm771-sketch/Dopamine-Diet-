@@ -218,8 +218,7 @@ class AppBlockingAccessibilityService : AccessibilityService() {
                     .putExtra(BlockedAppActivity.EXTRA_BLOCK_TYPE, platform)
                     .addFlags(
                         Intent.FLAG_ACTIVITY_NEW_TASK or
-                            Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                            Intent.FLAG_ACTIVITY_SINGLE_TOP
+                            Intent.FLAG_ACTIVITY_NO_ANIMATION
                     )
                 val result = runCatching {
                     startActivity(blockIntent)
@@ -287,8 +286,7 @@ class AppBlockingAccessibilityService : AccessibilityService() {
                     .putExtra(BlockedAppActivity.EXTRA_PACKAGE_NAME, packageName)
                     .addFlags(
                         Intent.FLAG_ACTIVITY_NEW_TASK or
-                            Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                            Intent.FLAG_ACTIVITY_SINGLE_TOP
+                            Intent.FLAG_ACTIVITY_NO_ANIMATION
                     )
             )
             true
