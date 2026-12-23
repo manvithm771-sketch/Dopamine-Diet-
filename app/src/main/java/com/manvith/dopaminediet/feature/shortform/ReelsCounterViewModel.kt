@@ -6,10 +6,10 @@ import android.content.Intent
 import android.provider.Settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.manvith.dopaminediet.domain.reelscounter.usecase.GetReelsCountUseCase
-import com.manvith.dopaminediet.domain.reelscounter.usecase.ObserveReelsCountUseCase
-import com.manvith.dopaminediet.domain.reelscounter.usecase.ResetReelsCountUseCase
-import com.manvith.dopaminediet.domain.reelscounter.usecase.ObserveWeeklyReelsCountUseCase
+import com.manvith.dopaminediet.domain.shortform.usecase.GetReelsCountUseCase
+import com.manvith.dopaminediet.domain.shortform.usecase.ObserveReelsCountUseCase
+import com.manvith.dopaminediet.domain.shortform.usecase.ResetReelsCountUseCase
+import com.manvith.dopaminediet.domain.shortform.usecase.ObserveWeeklyReelsCountUseCase
 import com.manvith.dopaminediet.platform.shortform.ShortformAccessibilityService
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
