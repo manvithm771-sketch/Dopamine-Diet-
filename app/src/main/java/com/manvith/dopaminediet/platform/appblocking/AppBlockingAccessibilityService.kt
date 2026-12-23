@@ -292,14 +292,6 @@ class AppBlockingAccessibilityService : AccessibilityService() {
                 AppBlockingDiagnostics.record(
                     "Decision=not blocked; package=$packageName; reason=no blocklist entry and app limit not reached"
                 )
-                if (overlayView != null) {
-                    val dismissed = runCatching {
-                                        true
-                    }.getOrDefault(false)
-                    AppBlockingDiagnostics.record(
-                        "Overlay dismiss; package=$packageName; success=$dismissed"
-                    )
-                }
                 return@launch
             }
             enforceBlock(packageName, "package is in blocklist")
@@ -356,7 +348,6 @@ class AppBlockingAccessibilityService : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     override fun onDestroy() {
-        removeBlockingOverlay()
         serviceScope.cancel()
         super.onDestroy()
     }
