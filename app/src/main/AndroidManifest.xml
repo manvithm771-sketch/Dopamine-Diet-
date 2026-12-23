@@ -13,7 +13,7 @@
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
         </activity>
-        <activity android:name=".platform.appblocking.BlockedAppActivity" android:exported="false" android:excludeFromRecents="true" />
+        <activity android:name=".platform.appblocking.BlockedAppActivity" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="com.manvith.dopaminediet.blocked" android:launchMode="singleTask" android:noHistory="true" />
         <service android:name=".platform.appblocking.AppBlockingAccessibilityService" android:exported="true" android:label="Dopamine Diet App Blocking" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
             <meta-data android:name="android.accessibilityservice" android:resource="@xml/app_blocking_accessibility_service" />
