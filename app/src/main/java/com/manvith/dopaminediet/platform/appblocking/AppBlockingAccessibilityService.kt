@@ -41,6 +41,7 @@ class AppBlockingAccessibilityService : AccessibilityService() {
     private val shortFormChecksInFlight = mutableSetOf<String>()
     private var defaultLauncherPackage: String? = null
     private var inputMethodPackages: Set<String> = emptySet()
+    private var serviceCollectorsStarted = false
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -56,6 +57,14 @@ class AppBlockingAccessibilityService : AccessibilityService() {
 
         AppBlockingDiagnostics.record("Service connected; loading saved blocklist")
         lastEnforcedPackage = null
+        // Android may reconnect an AccessibilityService instance. Keep exactly
+        // one serialized event consumer and one DataStore collector per instance.
+        if (serviceCollectorsStarted) {
+            AppBlockingDiagnostics.record("Service reconnect ignored; collectors already active")
+            return
+        }
+        serviceCollectorsStarted = true
+
         serviceScope.launch {
             foregroundPackageEvents.receiveAsFlow().collect { packageName ->
                 evaluateForegroundPackage(packageName)
