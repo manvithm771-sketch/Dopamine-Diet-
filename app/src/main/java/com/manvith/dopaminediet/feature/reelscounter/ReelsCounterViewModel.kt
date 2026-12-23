@@ -10,7 +10,7 @@ import com.manvith.dopaminediet.domain.reelscounter.usecase.GetReelsCountUseCase
 import com.manvith.dopaminediet.domain.reelscounter.usecase.ObserveReelsCountUseCase
 import com.manvith.dopaminediet.domain.reelscounter.usecase.ResetReelsCountUseCase
 import com.manvith.dopaminediet.domain.reelscounter.usecase.ObserveWeeklyReelsCountUseCase
-import com.manvith.dopaminediet.platform.shortform.ReelsDetectionAccessibilityService
+import com.manvith.dopaminediet.platform.shortform.ShortformAccessibilityService
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -63,7 +63,7 @@ class ReelsCounterViewModel @Inject constructor(
     }
 
     fun refreshPermissionStatus() {
-        val expected = ComponentName(context, ReelsDetectionAccessibilityService::class.java)
+        val expected = ComponentName(context, ShortformAccessibilityService::class.java)
         val enabled = Settings.Secure.getString(
             context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
         ).orEmpty().split(':').any {
