@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -197,15 +199,15 @@ fun ScreenTimeScreen(
 
 @Composable
 private fun WeeklyUsageCard(history: List<ScreenTimeSummary>) {
-    val days = remember(history) { history.sortedBy { it.dateStartMillis }.takeLast(7) }
+    val days = remember(history) { history.sortedBy { it.dateStartMillis }.takeLast(30) }
     var selectedIndex by remember(days) { mutableIntStateOf(days.lastIndex.coerceAtLeast(0)) }
     val selectedDay = days.getOrNull(selectedIndex)
     val maxUsage = max(1L, days.maxOfOrNull { it.totalForegroundTimeMillis } ?: 1L)
 
     DarkPanel {
-        Text("Daily Usage", color = ScreenText, fontWeight = FontWeight.SemiBold)
+        Text("Last 30 Days", color = ScreenText, fontWeight = FontWeight.SemiBold)
         if (days.isEmpty()) {
-            Text("Your weekly usage will appear here when Android records it.", color = ScreenMuted)
+            Text("Daily screen time will appear here when Android has historical usage data.", color = ScreenMuted)
         } else {
             selectedDay?.let { day ->
                 Row(
@@ -222,7 +224,9 @@ private fun WeeklyUsageCard(history: List<ScreenTimeSummary>) {
                 }
             }
             Row(
-                modifier = Modifier.fillMaxWidth().height(132.dp),
+                modifier = Modifier.fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .height(132.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.Bottom
             ) {
@@ -230,7 +234,7 @@ private fun WeeklyUsageCard(history: List<ScreenTimeSummary>) {
                     val selected = index == selectedIndex
                     val fraction = (day.totalForegroundTimeMillis.toFloat() / maxUsage.toFloat()).coerceIn(0.04f, 1f)
                     Column(
-                        modifier = Modifier.weight(1f).clickable { selectedIndex = index },
+                        modifier = Modifier.width(24.dp).clickable { selectedIndex = index },
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Bottom
                     ) {
@@ -241,7 +245,7 @@ private fun WeeklyUsageCard(history: List<ScreenTimeSummary>) {
                         )
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            SimpleDateFormat("EEE", Locale.getDefault()).format(Date(day.dateStartMillis)),
+                            SimpleDateFormat("d", Locale.getDefault()).format(Date(day.dateStartMillis)),
                             color = if (selected) ScreenText else ScreenMuted,
                             fontSize = 10.sp,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
