@@ -3,7 +3,7 @@ package com.manvith.dopaminediet.data.local.datastore
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
-import com.manvith.dopaminediet.domain.reelscounter.model.ReelPlatform
+import com.manvith.dopaminediet.domain.shortform.model.ReelPlatform
 
 /**
  * Central registry for keys stored in [UserPreferencesDataStore].
