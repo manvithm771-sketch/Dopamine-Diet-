@@ -137,6 +137,12 @@ class AppBlockingAccessibilityService : AccessibilityService() {
             return
         }
 
+        // App enforcement only needs foreground-window transitions. Content
+        // and scroll events remain available to the separate short-form detector.
+        if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
+            event.eventType != AccessibilityEvent.TYPE_WINDOWS_CHANGED
+        ) return
+
         currentForegroundPackage = packageName
         foregroundPackageEvents.trySend(packageName)
 
