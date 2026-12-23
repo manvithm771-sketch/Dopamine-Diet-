@@ -43,9 +43,9 @@ class ScreenTimeDataSource @Inject constructor(
     }
 
     /**
-     * Uses event reconstruction for today's partial interval. Android may retain
-     * usage events for only a limited period, so complete past days use the
-     * platform's daily aggregates instead.
+     * Uses event reconstruction for the requested interval first. If Android
+     * no longer has usable event history for a completed day, falls back to
+     * Android's daily aggregate statistics for that interval.
      */
     fun queryUsage(startMillis: Long, endMillis: Long): List<PlatformAppUsage> {
         if (endMillis <= startMillis) return emptyList()
@@ -80,23 +80,44 @@ class ScreenTimeDataSource @Inject constructor(
     private fun queryCompletedDayUsage(
         startMillis: Long,
         endMillis: Long
-    ): List<PlatformAppUsage> =
-        usageStatsManager.queryUsageStats(
-            UsageStatsManager.INTERVAL_DAILY,
-            startMillis,
-            endMillis
-        ).orEmpty()
-            .asSequence()
-            .filter { it.totalTimeInForeground > 0L }
-            .groupBy { it.packageName }
-            .map { (packageName, entries) ->
-                PlatformAppUsage(
-                    packageName = packageName,
-                    foregroundTimeMillis = entries.sumOf { it.totalTimeInForeground }
-                )
+    ): List<PlatformAppUsage> {
+        val lookbackStart = (startMillis - LOOKBACK_MILLIS).coerceAtLeast(0L)
+        val eventUsage = runCatching {
+            sessionCalculator.calculate(
+                usageStatsManager.queryEvents(lookbackStart, endMillis),
+                startMillis,
+                endMillis
+            )
+        }.getOrDefault(emptyMap())
+
+        // UsageEvents gives per-app session boundaries and exact interval
+        // clipping. Android's daily aggregate is retained as a fallback for
+        // devices/older dates where event history is unavailable.
+        val usage = if (eventUsage.isNotEmpty()) {
+            eventUsage
+        } else {
+            runCatching {
+                usageStatsManager.queryUsageStats(
+                    UsageStatsManager.INTERVAL_DAILY,
+                    startMillis,
+                    endMillis
+                ).orEmpty()
+                    .asSequence()
+                    .filter { it.totalTimeInForeground > 0L }
+                    .groupBy { it.packageName }
+                    .mapValues { (_, entries) ->
+                        entries.sumOf { it.totalTimeInForeground }
+                    }
+            }.getOrDefault(emptyMap())
+        }
+
+        return usage.entries
+            .filter { it.value > 0L }
+            .map { (packageName, duration) ->
+                PlatformAppUsage(packageName, duration)
             }
             .sortedByDescending { it.foregroundTimeMillis }
-            .toList()
+    }
 
     fun resolveAppName(packageName: String): String = try {
         val info = packageManager.getApplicationInfo(packageName, 0)
