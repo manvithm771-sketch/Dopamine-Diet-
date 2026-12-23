@@ -3,17 +3,10 @@ package com.manvith.dopaminediet.platform.appblocking
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.os.SystemClock
-import android.view.Gravity
-import android.view.View
-import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.inputmethod.InputMethodManager
-import android.widget.Button
-import android.widget.LinearLayout
-import android.widget.TextView
 import com.manvith.dopaminediet.domain.appblocking.usecase.GetBlockedAppsUseCase
 import com.manvith.dopaminediet.domain.appblocking.usecase.ObserveBlockedAppsUseCase
 import com.manvith.dopaminediet.platform.applimits.AppLimitEnforcer
@@ -41,8 +34,6 @@ class AppBlockingAccessibilityService : AccessibilityService() {
     @Volatile private var blocklistLoaded = false
     private val lastBlockedAt = mutableMapOf<String, Long>()
     private val shortFormChecksInFlight = mutableSetOf<String>()
-    private var overlayView: View? = null
-    private var windowManager: WindowManager? = null
     private var defaultLauncherPackage: String? = null
     private var inputMethodPackages: Set<String> = emptySet()
 
@@ -303,8 +294,7 @@ class AppBlockingAccessibilityService : AccessibilityService() {
                 )
                 if (overlayView != null) {
                     val dismissed = runCatching {
-                        removeBlockingOverlay()
-                        true
+                                        true
                     }.getOrDefault(false)
                     AppBlockingDiagnostics.record(
                         "Overlay dismiss; package=$packageName; success=$dismissed"
@@ -329,30 +319,23 @@ class AppBlockingAccessibilityService : AccessibilityService() {
         lastBlockedAt.entries.removeAll { now - it.value > COOLDOWN_RETENTION_MS }
         AppBlockingDiagnostics.record("Decision=blocked; package=$packageName; reason=$reason")
 
-        AppBlockingDiagnostics.record("Action attempt=home; package=$packageName")
-        val homeResult = runCatching { performGlobalAction(GLOBAL_ACTION_HOME) }
-        AppBlockingDiagnostics.record(
-            "Action result=home; package=$packageName; success=${homeResult.getOrNull() == true}; error=${homeResult.exceptionOrNull()?.message}"
-        )
-        AppBlockingDiagnostics.record("Action attempt=overlay; package=$packageName")
-        val overlayResult = runCatching {
-            showBlockingOverlay(packageName)
-            overlayView != null
-        }
-        AppBlockingDiagnostics.record(
-            "Action result=overlay; package=$packageName; success=${overlayResult.getOrNull() == true}; error=${overlayResult.exceptionOrNull()?.message}"
-        )
-        AppBlockingDiagnostics.record("Action attempt=activity; package=$packageName")
-        val activityResult = runCatching {
+        // Keep a single blocking surface. Competing HOME, overlay, and Activity
+        // transitions can race and cause visible flicker.
+        AppBlockingDiagnostics.record("Action attempt=blocking activity; package=$packageName")
+        val result = runCatching {
             startActivity(
                 Intent(this, BlockedAppActivity::class.java)
                     .putExtra(BlockedAppActivity.EXTRA_PACKAGE_NAME, packageName)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                    .addFlags(
+                        Intent.FLAG_ACTIVITY_NEW_TASK or
+                            Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                            Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    )
             )
             true
         }
         AppBlockingDiagnostics.record(
-            "Action result=activity; package=$packageName; success=${activityResult.getOrNull() == true}; error=${activityResult.exceptionOrNull()?.message}"
+            "Action result=blocking activity; package=$packageName; success=${result.getOrNull() == true}; error=${result.exceptionOrNull()?.message}"
         )
     }
 
@@ -368,60 +351,6 @@ class AppBlockingAccessibilityService : AccessibilityService() {
             packageName.startsWith("com.swiftkey")
         ) return "keyboard/input method"
         return null
-    }
-
-    private fun showBlockingOverlay(packageName: String) {
-        if (overlayView != null) return
-        val appName = runCatching {
-            packageManager.getApplicationLabel(
-                packageManager.getApplicationInfo(packageName, 0)
-            ).toString()
-        }.getOrDefault("This app")
-
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(48, 56, 48, 56)
-            setBackgroundColor(0xFFF7F3EA.toInt())
-            addView(TextView(context).apply {
-                text = appName
-                textSize = 25f
-                setTextColor(0xFF242424.toInt())
-                gravity = Gravity.CENTER
-            })
-            addView(TextView(context).apply {
-                text = "This app is on your blocked list. Take a mindful pause."
-                textSize = 16f
-                setTextColor(0xFF424242.toInt())
-                gravity = Gravity.CENTER
-                setPadding(0, 20, 0, 24)
-            })
-            addView(Button(context).apply {
-                text = "Go home"
-                setOnClickListener {
-                    removeBlockingOverlay()
-                    performGlobalAction(GLOBAL_ACTION_HOME)
-                }
-            })
-        }
-
-        val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-            PixelFormat.TRANSLUCENT
-        ).apply { gravity = Gravity.CENTER }
-        val manager = getSystemService(WINDOW_SERVICE) as WindowManager
-        manager.addView(content, params)
-        windowManager = manager
-        overlayView = content
-    }
-
-    private fun removeBlockingOverlay() {
-        val view = overlayView ?: return
-        runCatching { windowManager?.removeView(view) }
-        overlayView = null
     }
 
     override fun onInterrupt() = Unit
