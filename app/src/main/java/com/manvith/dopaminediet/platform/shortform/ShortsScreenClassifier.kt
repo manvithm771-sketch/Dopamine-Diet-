@@ -32,7 +32,17 @@ internal object ShortsScreenClassifier {
         "reel_player"
     )
 
-    fun isShortsViewer(root: AccessibilityNodeInfo?): Boolean {
+    fun isShortsViewer(
+        root: AccessibilityNodeInfo?,
+        eventSource: AccessibilityNodeInfo? = null
+    ): Boolean {
+        if (isShortsViewerInNode(root)) return true
+        // Some YouTube builds expose a useful scroll source while the active
+        // window root is unavailable or incomplete. Inspect that event node too.
+        return eventSource !== root && isShortsViewerInNode(eventSource)
+    }
+
+    private fun isShortsViewerInNode(root: AccessibilityNodeInfo?): Boolean {
         root ?: return false
 
         // rootInActiveWindow can briefly refer to a system/overlay window while
