@@ -1,6 +1,6 @@
 package com.manvith.dopaminediet.platform.shortformblocking
 
-import com.manvith.dopaminediet.domain.shortsblocking.usecase.GetShortsBlockingSettingsUseCase
+import com.manvith.dopaminediet.domain.shortformblocking.shorts.usecase.GetShortsBlockingSettingsUseCase
 import javax.inject.Inject
 import javax.inject.Singleton
 
