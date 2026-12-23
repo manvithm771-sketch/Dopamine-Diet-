@@ -2,8 +2,8 @@ package com.manvith.dopaminediet.feature.shortformblocking
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.manvith.dopaminediet.domain.shortsblocking.usecase.ObserveShortsBlockingSettingsUseCase
-import com.manvith.dopaminediet.domain.shortsblocking.usecase.UpdateShortsBlockingSettingsUseCase
+import com.manvith.dopaminediet.domain.shortformblocking.shorts.usecase.ObserveShortsBlockingSettingsUseCase
+import com.manvith.dopaminediet.domain.shortformblocking.shorts.usecase.UpdateShortsBlockingSettingsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
