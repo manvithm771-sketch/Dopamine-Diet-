@@ -18,7 +18,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
@@ -30,6 +32,9 @@ class AppBlockingAccessibilityService : AccessibilityService() {
     @Inject lateinit var shortsBlocker: ShortsBlocker
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val foregroundPackageEvents = Channel<String>(Channel.CONFLATED)
+    @Volatile private var currentForegroundPackage: String? = null
+    private var lastEnforcedPackage: String? = null
     @Volatile private var blockedPackages: Set<String> = emptySet()
     @Volatile private var blocklistLoaded = false
     private val lastBlockedAt = mutableMapOf<String, Long>()
@@ -50,6 +55,12 @@ class AppBlockingAccessibilityService : AccessibilityService() {
         }.getOrDefault(emptySet())
 
         AppBlockingDiagnostics.record("Service connected; loading saved blocklist")
+        lastEnforcedPackage = null
+        serviceScope.launch {
+            foregroundPackageEvents.receiveAsFlow().collect { packageName ->
+                evaluateForegroundPackage(packageName)
+            }
+        }
         serviceScope.launch {
             // Read the persisted snapshot before subscribing to live updates.
             runCatching { getBlockedApps() }
@@ -57,6 +68,7 @@ class AppBlockingAccessibilityService : AccessibilityService() {
                     blockedPackages = packages
                     blocklistLoaded = true
                     AppBlockingDiagnostics.record("Blocklist loaded; size=${packages.size}")
+                    currentForegroundPackage?.let { foregroundPackageEvents.trySend(it) }
                 }
                 .onFailure { error ->
                     AppBlockingDiagnostics.record("Blocklist initial read failed: ${error.message}")
@@ -67,6 +79,7 @@ class AppBlockingAccessibilityService : AccessibilityService() {
                 blockedPackages = packages
                 blocklistLoaded = true
                 AppBlockingDiagnostics.record("Blocklist flow updated; size=${packages.size}")
+                currentForegroundPackage?.let { foregroundPackageEvents.trySend(it) }
             }
         }
     }
@@ -114,25 +127,9 @@ class AppBlockingAccessibilityService : AccessibilityService() {
             return
         }
 
-        if (!blocklistLoaded) {
-            AppBlockingDiagnostics.record(
-                "Blocklist not ready; reading repository directly for package=$packageName"
-            )
-            serviceScope.launch {
-                val latest = runCatching { getBlockedApps() }.getOrElse { error ->
-                    AppBlockingDiagnostics.record(
-                        "Decision=not blocked; package=$packageName; reason=repository read failed: ${error.message}"
-                    )
-                    return@launch
-                }
-                blockedPackages = latest
-                blocklistLoaded = true
-                AppBlockingDiagnostics.record("Fallback blocklist loaded; size=${latest.size}")
-                evaluateForegroundPackage(packageName, latest)
-            }
-        } else {
-            evaluateForegroundPackage(packageName, blockedPackages)
-        }
+        currentForegroundPackage = packageName
+        foregroundPackageEvents.trySend(packageName)
+
     }
 
 
@@ -278,37 +275,49 @@ class AppBlockingAccessibilityService : AccessibilityService() {
         return false
     }
 
-    private fun evaluateForegroundPackage(packageName: String, blocked: Set<String>) {
-        serviceScope.launch {
-            val limitReached = runCatching {
-                appLimitEnforcer.hasReachedLimit(packageName)
-            }.getOrDefault(false)
-
-            if (limitReached) {
-                enforceBlock(packageName, "daily time limit reached")
-                return@launch
-            }
-            if (packageName !in blocked) {
+    private suspend fun evaluateForegroundPackage(packageName: String) {
+        val blockedSnapshot = if (blocklistLoaded) {
+            blockedPackages
+        } else {
+            runCatching { getBlockedApps() }.getOrElse { error ->
                 AppBlockingDiagnostics.record(
-                    "Decision=not blocked; package=$packageName; reason=no blocklist entry and app limit not reached"
+                    "Decision=deferred; package=$packageName; reason=blocklist read failed: ${error.message}"
                 )
-                return@launch
+                return
+            }.also {
+                blockedPackages = it
+                blocklistLoaded = true
             }
-            enforceBlock(packageName, "package is in blocklist")
         }
+
+        val limitReached = runCatching {
+            appLimitEnforcer.hasReachedLimit(packageName)
+        }.getOrElse { error ->
+            AppBlockingDiagnostics.record(
+                "App limit check failed; package=$packageName; error=${error.message}"
+            )
+            false
+        }
+
+        if (packageName !in blockedSnapshot && !limitReached) {
+            if (lastEnforcedPackage != null) {
+                AppBlockingDiagnostics.record("Enforcement state reset; foreground package=$packageName")
+            }
+            lastEnforcedPackage = null
+            AppBlockingDiagnostics.record("Decision=allow; package=$packageName; reason=no active block rule")
+            return
+        }
+
+        val reason = if (limitReached) "daily time limit reached" else "package is in blocklist"
+        if (lastEnforcedPackage == packageName) {
+            AppBlockingDiagnostics.record("Decision=already enforced; package=$packageName; reason=$reason")
+            return
+        }
+        enforceBlock(packageName, reason)
     }
 
     private fun enforceBlock(packageName: String, reason: String) {
-        val now = SystemClock.elapsedRealtime()
-        val previous = lastBlockedAt[packageName]
-        if (previous != null && now - previous < BLOCK_COOLDOWN_MS) {
-            AppBlockingDiagnostics.record(
-                "Decision=ignored; package=$packageName; reason=per-package cooldown active"
-            )
-            return
-        }
-        lastBlockedAt[packageName] = now
-        lastBlockedAt.entries.removeAll { now - it.value > COOLDOWN_RETENTION_MS }
+        if (lastEnforcedPackage == packageName) return
         AppBlockingDiagnostics.record("Decision=blocked; package=$packageName; reason=$reason")
 
         // Keep a single blocking surface. Competing HOME, overlay, and Activity
@@ -326,8 +335,11 @@ class AppBlockingAccessibilityService : AccessibilityService() {
             )
             true
         }
+        val launched = result.getOrNull() == true
+        if (launched) lastEnforcedPackage = packageName
+        else AppBlockingDiagnostics.record("Enforcement launch failed; package=$packageName; retry allowed")
         AppBlockingDiagnostics.record(
-            "Action result=blocking activity; package=$packageName; success=${result.getOrNull() == true}; error=${result.exceptionOrNull()?.message}"
+            "Action result=blocking activity; package=$packageName; success=$launched; error=${result.exceptionOrNull()?.message}"
         )
     }
 
@@ -348,6 +360,7 @@ class AppBlockingAccessibilityService : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     override fun onDestroy() {
+        foregroundPackageEvents.close()
         serviceScope.cancel()
         super.onDestroy()
     }
