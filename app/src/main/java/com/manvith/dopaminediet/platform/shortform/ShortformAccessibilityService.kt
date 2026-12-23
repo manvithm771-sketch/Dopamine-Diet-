@@ -3,8 +3,8 @@ package com.manvith.dopaminediet.platform.shortform
 import android.accessibilityservice.AccessibilityService
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
-import com.manvith.dopaminediet.domain.reelscounter.model.ReelPlatform
-import com.manvith.dopaminediet.domain.reelscounter.repository.ReelsCounterRepository
+import com.manvith.dopaminediet.domain.shortform.model.ReelPlatform
+import com.manvith.dopaminediet.domain.shortform.repository.ReelsCounterRepository
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
