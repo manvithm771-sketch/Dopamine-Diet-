@@ -5,10 +5,10 @@ import com.manvith.dopaminediet.data.local.datastore.PreferencesKeys
 import com.manvith.dopaminediet.data.local.datastore.UserPreferencesDataStore
 import com.manvith.dopaminediet.data.mapper.toReelCountSummary
 import com.manvith.dopaminediet.data.mapper.toDailyReelCount
-import com.manvith.dopaminediet.domain.reelscounter.model.ReelCountSummary
-import com.manvith.dopaminediet.domain.reelscounter.model.DailyReelCount
-import com.manvith.dopaminediet.domain.reelscounter.model.ReelPlatform
-import com.manvith.dopaminediet.domain.reelscounter.repository.ReelsCounterRepository
+import com.manvith.dopaminediet.domain.shortform.model.ReelCountSummary
+import com.manvith.dopaminediet.domain.shortform.model.DailyReelCount
+import com.manvith.dopaminediet.domain.shortform.model.ReelPlatform
+import com.manvith.dopaminediet.domain.shortform.repository.ReelsCounterRepository
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
