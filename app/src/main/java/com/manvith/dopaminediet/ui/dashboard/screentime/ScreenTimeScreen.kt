@@ -2,6 +2,7 @@ package com.manvith.dopaminediet.ui.dashboard.screentime
 
 import android.graphics.drawable.Drawable
 import android.widget.ImageView
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,6 +57,7 @@ fun ScreenTimeScreen(
     onOpenAppBlocking: () -> Unit = {},
     onOpenWebsiteBlocking: () -> Unit = {},
     onOpenAppLimits: () -> Unit = {},
+    onOpenAllApps: () -> Unit = {},
     viewModel: ScreenTimeViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -110,7 +112,8 @@ fun ScreenTimeScreen(
             else -> {
                 ScreenTimeReferenceCard(
                     totalUsageMillis = state.totalUsageMillis,
-                    apps = state.mostUsedApps
+                    apps = state.mostUsedApps,
+                    onOpenAllApps = onOpenAllApps
                 )
                 state.errorMessage?.let { message ->
                     Text(
@@ -128,7 +131,8 @@ fun ScreenTimeScreen(
 @Composable
 private fun ScreenTimeReferenceCard(
     totalUsageMillis: Long,
-    apps: List<AppUsage>
+    apps: List<AppUsage>,
+    onOpenAllApps: () -> Unit
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -165,7 +169,22 @@ private fun ScreenTimeReferenceCard(
 
             Spacer(Modifier.height(25.dp))
             HorizontalDivider(color = Color(0xFF303030), thickness = 1.dp)
-            Spacer(Modifier.height(25.dp))
+            Spacer(Modifier.height(18.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text("Apps", color = PrimaryText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    text = "More  ›",
+                    color = UsageCyan,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clickable(onClick = onOpenAllApps).padding(6.dp)
+                )
+            }
+            Spacer(Modifier.height(18.dp))
 
             if (apps.isEmpty()) {
                 Text(
