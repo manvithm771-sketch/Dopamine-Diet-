@@ -62,7 +62,6 @@ class ShortformAccessibilityService : AccessibilityService() {
                 ReelPlatform.YOUTUBE
             }
 
-            // Facebook has no verified Reels pager context in this implementation.
             else -> return
         }
 
