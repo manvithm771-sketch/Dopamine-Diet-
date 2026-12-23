@@ -136,8 +136,6 @@ fun ScrollScreen(
                 PlatformRow("Instagram", "com.instagram.android", summary?.counts?.get(ReelPlatform.INSTAGRAM) ?: 0)
                 Spacer(Modifier.height(12.dp))
                 PlatformRow("YouTube", "com.google.android.youtube", summary?.counts?.get(ReelPlatform.YOUTUBE) ?: 0)
-                Spacer(Modifier.height(12.dp))
-                PlatformRow("Facebook", "com.facebook.katana", summary?.counts?.get(ReelPlatform.FACEBOOK) ?: 0)
                 Spacer(Modifier.height(10.dp))
                 Text("Estimated scroll events from supported apps. Other scrollable screens may also contribute; these are not verified video views.", color = MutedText, style = MaterialTheme.typography.labelSmall)
             }
