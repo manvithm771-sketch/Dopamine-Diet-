@@ -1,13 +1,9 @@
 package com.manvith.dopaminediet.ui.dashboard.screentime
 
-import android.accessibilityservice.AccessibilityServiceInfo
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
-import android.provider.Settings
-import android.view.accessibility.AccessibilityManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,7 +26,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -41,13 +36,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.manvith.dopaminediet.domain.appblocking.model.InstalledApp
 import com.manvith.dopaminediet.feature.appblocking.AppBlockingViewModel
-import com.manvith.dopaminediet.platform.appblocking.AppBlockingAccessibilityService
 import com.manvith.dopaminediet.platform.appblocking.AppBlockingDiagnostics
 
 @Composable
@@ -61,29 +52,6 @@ fun AppBlockingScreen(
     var showDurationMenu by rememberSaveable { mutableStateOf(false) }
     var selectedDuration by rememberSaveable { mutableStateOf("Permanent") }
     val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
-
-    fun refreshServiceStatus() {
-        val manager = context.getSystemService(AccessibilityManager::class.java)
-        val expectedService = ComponentName(context, AppBlockingAccessibilityService::class.java)
-        val enabled = manager
-            ?.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
-            ?.any { info ->
-                val serviceInfo = info.resolveInfo?.serviceInfo
-                serviceInfo?.packageName == expectedService.packageName &&
-                    serviceInfo.name == expectedService.className
-            } == true
-        viewModel.updateAccessibilityServiceEnabled(enabled)
-    }
-
-    DisposableEffect(lifecycleOwner, context) {
-        refreshServiceStatus()
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) refreshServiceStatus()
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
 
     val visibleApps = state.installedApps.filter {
         it.appName.contains(state.searchQuery, ignoreCase = true)
@@ -105,44 +73,6 @@ fun AppBlockingScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-            }
-        }
-
-        item {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                color = if (state.isAccessibilityServiceEnabled)
-                    MaterialTheme.colorScheme.secondaryContainer
-                else MaterialTheme.colorScheme.errorContainer
-            ) {
-                Column(Modifier.padding(14.dp)) {
-                    Text(
-                        if (state.isAccessibilityServiceEnabled) "Blocking service is enabled"
-                        else "Blocking service is not enabled",
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        if (state.isAccessibilityServiceEnabled)
-                            "Selected apps will be intercepted while this service is active."
-                        else
-                            "Enable Dopamine Diet App Blocking in Android Accessibility settings. Android requires you to switch it on manually.",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                    TextButton(
-                        onClick = {
-                            runCatching {
-                                context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-                            }
-                        }
-                    ) {
-                        Text(
-                            if (state.isAccessibilityServiceEnabled)
-                                "Review accessibility settings"
-                            else "Enable accessibility service"
-                        )
-                    }
-                }
             }
         }
 
