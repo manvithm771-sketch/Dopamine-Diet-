@@ -3,8 +3,8 @@ package com.manvith.dopaminediet.data.repository
 import androidx.datastore.preferences.core.edit
 import com.manvith.dopaminediet.data.local.datastore.PreferencesKeys
 import com.manvith.dopaminediet.data.local.datastore.UserPreferencesDataStore
-import com.manvith.dopaminediet.domain.shortsblocking.model.ShortsBlockingSettings
-import com.manvith.dopaminediet.domain.shortsblocking.repository.ShortsBlockingRepository
+import com.manvith.dopaminediet.domain.shortformblocking.shorts.model.ShortsBlockingSettings
+import com.manvith.dopaminediet.domain.shortformblocking.shorts.repository.ShortsBlockingRepository
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
