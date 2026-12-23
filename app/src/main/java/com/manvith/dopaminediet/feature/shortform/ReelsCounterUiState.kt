@@ -1,7 +1,7 @@
 package com.manvith.dopaminediet.feature.shortform
 
-import com.manvith.dopaminediet.domain.reelscounter.model.ReelCountSummary
-import com.manvith.dopaminediet.domain.reelscounter.model.DailyReelCount
+import com.manvith.dopaminediet.domain.shortform.model.ReelCountSummary
+import com.manvith.dopaminediet.domain.shortform.model.DailyReelCount
 
 data class ReelsCounterUiState(
     val isLoading: Boolean = true,
