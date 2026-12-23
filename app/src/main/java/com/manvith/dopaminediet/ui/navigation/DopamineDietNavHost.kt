@@ -26,6 +26,7 @@ import com.manvith.dopaminediet.ui.dashboard.settings.PrivacyPolicyScreen
 import com.manvith.dopaminediet.ui.dashboard.settings.SettingsScreen
 import com.manvith.dopaminediet.ui.dashboard.screentime.applimits.AppLimitsScreen
 import com.manvith.dopaminediet.ui.dashboard.screentime.ScreenTimeScreen
+import com.manvith.dopaminediet.ui.dashboard.screentime.AllAppsScreen
 import com.manvith.dopaminediet.ui.dashboard.screentime.AppBlockingScreen
 import com.manvith.dopaminediet.ui.dashboard.screentime.WebsiteBlockingScreen
 
@@ -59,8 +60,12 @@ fun DopamineDietNavHost() {
                 ScreenTimeScreen(
                     onOpenAppBlocking = { navController.navigate(Screen.AppBlocking.route) },
                     onOpenWebsiteBlocking = { navController.navigate(Screen.WebsiteBlocking.route) },
-                    onOpenAppLimits = { navController.navigate(Screen.AppLimits.route) }
+                    onOpenAppLimits = { navController.navigate(Screen.AppLimits.route) },
+                    onOpenAllApps = { navController.navigate(Screen.AllAppsScreenTime.route) }
                 )
+            }
+            composable(Screen.AllAppsScreenTime.route) {
+                AllAppsScreen(onBack = { navController.popBackStack() })
             }
             composable(Screen.AppBlocking.route) { AppBlockingScreen() }
             composable(Screen.AppLimits.route) { AppLimitsScreen() }
