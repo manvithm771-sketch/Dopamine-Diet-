@@ -16,9 +16,10 @@ import kotlinx.coroutines.launch
 /**
  * Detects Instagram Reels and YouTube Shorts independently.
  *
- * Instagram uses the observed Reels pager id and settled page indices, following
- * Brain Rot's conservative IndexStrategy. YouTube requires Shorts-screen evidence
- * before its separate throttled interaction strategy can record anything.
+ * Instagram counts settled pager positions. YouTube Shorts is evaluated on
+ * window/content/scroll events so entering the viewer does not depend on a
+ * scroll callback being the first event delivered. A count is recorded only
+ * for a real TYPE_VIEW_SCROLLED event while the Shorts hierarchy is present.
  */
 @AndroidEntryPoint
 class ShortformAccessibilityService : AccessibilityService() {
@@ -27,19 +28,27 @@ class ShortformAccessibilityService : AccessibilityService() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val detector = ShortformDetector(MIN_SHORTS_INTERVAL_MS)
+    private var lastPackage: String? = null
 
     override fun onServiceConnected() {
         super.onServiceConnected()
         detector.reset()
+        lastPackage = null
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (event?.eventType != AccessibilityEvent.TYPE_VIEW_SCROLLED) return
+        event ?: return
         val packageName = event.packageName?.toString() ?: return
         val now = SystemClock.elapsedRealtime()
 
-        val platform = when (packageName) {
+        if (packageName != lastPackage) {
+            detector.reset()
+            lastPackage = packageName
+        }
+
+        when (packageName) {
             INSTAGRAM_PACKAGE -> {
+                if (event.eventType != AccessibilityEvent.TYPE_VIEW_SCROLLED) return
                 val source = event.source ?: return
                 val isReelsPager = try {
                     source.viewIdResourceName == INSTAGRAM_REELS_PAGER_ID
@@ -53,18 +62,32 @@ class ShortformAccessibilityService : AccessibilityService() {
                         itemCount = event.itemCount
                     )
                 ) return
-                ReelPlatform.INSTAGRAM
+                record(ReelPlatform.INSTAGRAM)
             }
 
             YOUTUBE_PACKAGE -> {
+                if (event.eventType != AccessibilityEvent.TYPE_VIEW_SCROLLED &&
+                    event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
+                    event.eventType != AccessibilityEvent.TYPE_WINDOWS_CHANGED &&
+                    event.eventType != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
+                ) return
+
+                // Window events help recognize the viewer on entry; they never count.
+                if (event.eventType != AccessibilityEvent.TYPE_VIEW_SCROLLED) {
+                    ShortsScreenClassifier.isShortsViewer(rootInActiveWindow)
+                    return
+                }
+
                 if (!ShortsScreenClassifier.isShortsViewer(rootInActiveWindow)) return
                 if (!detector.shouldRecordShorts(event.eventTime, now)) return
-                ReelPlatform.YOUTUBE
+                record(ReelPlatform.YOUTUBE)
             }
 
-            else -> return
+            else -> Unit
         }
+    }
 
+    private fun record(platform: ReelPlatform) {
         serviceScope.launch {
             runCatching { repository.recordInteraction(platform) }
         }
