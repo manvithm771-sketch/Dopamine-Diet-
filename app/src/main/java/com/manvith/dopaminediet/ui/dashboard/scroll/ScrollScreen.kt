@@ -153,7 +153,7 @@ fun ScrollScreen(
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text("Reels Blocking", color = Color.White, fontWeight = FontWeight.SemiBold)
-                        Text("Instagram and Facebook Reels", color = MutedText, style = MaterialTheme.typography.bodySmall)
+                        Text("Instagram Reels", color = MutedText, style = MaterialTheme.typography.bodySmall)
                     }
                     Switch(
                         checked = reelsBlockingState.settings.isEnabled,
