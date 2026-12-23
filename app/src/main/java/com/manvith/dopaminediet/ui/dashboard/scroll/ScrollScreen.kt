@@ -25,7 +25,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.manvith.dopaminediet.R
 import com.manvith.dopaminediet.domain.reelscounter.model.ReelPlatform
 import com.manvith.dopaminediet.domain.reelscounter.model.DailyReelCount
-import com.manvith.dopaminediet.feature.reelscounter.ReelsCounterViewModel
+import com.manvith.dopaminediet.feature.shortform.ReelsCounterViewModel
 import com.manvith.dopaminediet.feature.reelsblocking.ReelsBlockingViewModel
 import com.manvith.dopaminediet.feature.shortsblocking.ShortsBlockingViewModel
 import java.text.SimpleDateFormat
