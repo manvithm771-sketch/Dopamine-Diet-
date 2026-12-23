@@ -1,4 +1,4 @@
-package com.manvith.dopaminediet.feature.scroll.presentation
+package com.manvith.dopaminediet.ui.dashboard.scroll
 
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Image
