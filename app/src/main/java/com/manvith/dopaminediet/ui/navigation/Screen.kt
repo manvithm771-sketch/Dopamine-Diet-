@@ -6,6 +6,7 @@ package com.manvith.dopaminediet.ui.navigation
 object Screen {
     data class Destination(val route: String)
 
+    val Home = Destination("home")
     val Scroll = Destination("scroll")
     val Analysis = Destination("analysis")
     val ReelsBlocking = Destination("reels_blocking")
