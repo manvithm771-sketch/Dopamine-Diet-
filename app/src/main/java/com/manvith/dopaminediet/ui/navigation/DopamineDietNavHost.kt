@@ -41,7 +41,12 @@ fun DopamineDietNavHost() {
             DashboardBottomNavigation(currentRoute = currentRoute, onNavigate = navController::navigateTo)
         }
     ) { innerPadding ->
-        NavHost(navController = navController, startDestination = Screen.Scroll.route, modifier = Modifier.padding(innerPadding)) {
+        NavHost(
+            navController = navController,
+            startDestination = Screen.Home.route,
+            modifier = Modifier.padding(innerPadding)
+        ) {
+            composable(Screen.Home.route) { HomeScreen() }
             composable(Screen.Scroll.route) {
                 ScrollScreen(
                     onOpenAnalysis = { navController.navigate(Screen.Analysis.route) },
