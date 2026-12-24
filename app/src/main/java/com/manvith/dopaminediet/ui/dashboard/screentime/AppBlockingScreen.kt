@@ -9,11 +9,16 @@ import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.drawable.toBitmap
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -21,19 +26,21 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.size
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.manvith.dopaminediet.domain.appblocking.model.InstalledApp
@@ -184,49 +191,86 @@ fun AppBlockingScreen(
             visibleApps.isEmpty() -> item {
                 Text("No matching apps found.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            else -> items(visibleApps, key = { it.packageName }) { app ->
-                AppSelectionRow(
-                    app = app,
-                    selected = app.packageName in state.blockedPackageNames,
-                    onSelectedChange = { selected ->
-                        val durationMillis = when (selectedDuration) {
-                            "15 minutes" -> 15L * 60L * 1000L
-                            "1 hour" -> 60L * 60L * 1000L
-                            "24 hours" -> 24L * 60L * 60L * 1000L
-                            else -> null
+            else -> items(visibleApps.chunked(5), key = { row -> row.first().packageName }) { rowApps ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    rowApps.forEach { app ->
+                        val selected = app.packageName in state.blockedPackageNames
+                        val appIcon = remember(app.packageName) {
+                            runCatching {
+                                context.packageManager.getApplicationIcon(app.packageName)
+                                    .toBitmap()
+                                    .asImageBitmap()
+                            }.getOrNull()
                         }
-                        viewModel.updateSelectedApp(app.packageName, selected, durationMillis)
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable {
+                                    val durationMillis = when (selectedDuration) {
+                                        "15 minutes" -> 15L * 60L * 1000L
+                                        "1 hour" -> 60L * 60L * 1000L
+                                        "24 hours" -> 24L * 60L * 60L * 1000L
+                                        else -> null
+                                    }
+                                    viewModel.updateSelectedApp(
+                                        app.packageName,
+                                        !selected,
+                                        durationMillis
+                                    )
+                                }
+                                .padding(vertical = 6.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(14.dp),
+                                color = if (selected) MaterialTheme.colorScheme.primaryContainer
+                                    else MaterialTheme.colorScheme.surfaceVariant
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 10.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    if (appIcon != null) {
+                                        Image(
+                                            bitmap = appIcon,
+                                            contentDescription = "${app.appName} icon",
+                                            modifier = Modifier.size(48.dp)
+                                        )
+                                    } else {
+                                        Text(
+                                            app.appName.take(1).uppercase(),
+                                            style = MaterialTheme.typography.headlineSmall
+                                        )
+                                    }
+                                    Text(
+                                        app.appName,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 2,
+                                        minLines = 2
+                                    )
+                                    if (selected) {
+                                        Text(
+                                            "Blocked",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
-                )
+                    repeat(5 - rowApps.size) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
             }
-        }
-    }
-}
-
-@Composable
-private fun AppSelectionRow(
-    app: InstalledApp,
-    selected: Boolean,
-    onSelectedChange: (Boolean) -> Unit
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(app.appName, fontWeight = FontWeight.Medium)
-                Text(
-                    app.packageName,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Switch(checked = selected, onCheckedChange = onSelectedChange)
         }
     }
 }
