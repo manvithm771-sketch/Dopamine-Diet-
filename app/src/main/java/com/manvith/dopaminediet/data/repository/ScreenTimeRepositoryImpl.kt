@@ -1,5 +1,6 @@
 package com.manvith.dopaminediet.data.repository
 
+import com.manvith.dopaminediet.core.common.dispatcher.DispatchersProvider
 import com.manvith.dopaminediet.data.local.database.dao.AppUsageDao
 import com.manvith.dopaminediet.data.local.database.dao.DailyUsageDao
 import com.manvith.dopaminediet.data.local.database.entity.AppUsageEntity
@@ -12,12 +13,14 @@ import com.manvith.dopaminediet.platform.screentime.ScreenTimeDataSource
 import java.util.Calendar
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.withContext
 
 @Singleton
 class ScreenTimeRepositoryImpl @Inject constructor(
     private val dataSource: ScreenTimeDataSource,
     private val appUsageDao: AppUsageDao,
-    private val dailyUsageDao: DailyUsageDao
+    private val dailyUsageDao: DailyUsageDao,
+    private val dispatchers: DispatchersProvider
 ) : ScreenTimeRepository {
     override fun hasUsageAccess(): Boolean = dataSource.hasUsageAccess()
     override fun openUsageAccessSettings() = dataSource.openUsageAccessSettings()
@@ -33,8 +36,10 @@ class ScreenTimeRepositoryImpl @Inject constructor(
         // Re-query every requested day. Historical snapshots can otherwise
         // preserve a bad first reading indefinitely and make the weekly chart
         // disagree with Android's current usage history.
-        val apps = dataSource.queryUsage(startMillis, endMillis).map { usage ->
-            usage.toDomain(dataSource.resolveAppName(usage.packageName))
+        val apps = withContext(dispatchers.io) {
+            dataSource.queryUsage(startMillis, endMillis).map { usage ->
+                usage.toDomain(dataSource.resolveAppName(usage.packageName))
+            }
         }
         val total = apps.sumOf { it.foregroundTimeMillis }
 

@@ -46,7 +46,15 @@ fun DopamineDietNavHost() {
             startDestination = Screen.Home.route,
             modifier = Modifier.padding(innerPadding)
         ) {
-            composable(Screen.Home.route) { HomeScreen() }
+            composable(Screen.Home.route) {
+                HomeScreen(
+                    onOpenScreenTime = { navController.navigateTo(Screen.ScreenTime.route) },
+                    onOpenScroll = { navController.navigateTo(Screen.Scroll.route) },
+                    onOpenAppBlocking = { navController.navigateTo(Screen.AppBlocking.route) },
+                    onOpenWebsiteBlocking = { navController.navigateTo(Screen.WebsiteBlocking.route) },
+                    onOpenAppLimits = { navController.navigateTo(Screen.AppLimits.route) }
+                )
+            }
             composable(Screen.Scroll.route) {
                 ScrollScreen(
                     onOpenAnalysis = { navController.navigate(Screen.Analysis.route) },
