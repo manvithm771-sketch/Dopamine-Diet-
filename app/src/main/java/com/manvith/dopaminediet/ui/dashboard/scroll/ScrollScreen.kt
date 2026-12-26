@@ -143,17 +143,6 @@ fun ScrollScreen(
                 }
             }
         }
-        item {
-            DarkCard(Modifier.padding(horizontal = 16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Understand your patterns", color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        Text("Explore a deeper view of your scrolling activity.", color = MutedText, style = MaterialTheme.typography.bodySmall)
-                    }
-                    TextButton(onClick = onOpenAnalysis) { Text("Analysis  →", color = Accent) }
-                }
-            }
-        }
     }
 }
 
